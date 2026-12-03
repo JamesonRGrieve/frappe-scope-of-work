@@ -32,6 +32,8 @@ LATER = "_Test SOW Point of Sale"
 ANALYTICS = "_Test SOW Analytics"
 PACKAGE = "_Test SOW Web Starter"
 OUTSIDER = "_Test SOW Not Catalogued"
+PASSWORDS = "_Test SOW Passwords"
+FILES = "_Test SOW Files"
 
 PRICES = {OWN: 4000, HOSTED: 150, FOUNDATION: 6000, SITE: 2500, STORE: 5000}
 
@@ -66,7 +68,8 @@ class ScopeTestCase(ERPNextTestSuite):
 	def setUpClass(cls) -> None:
 		super().setUpClass()
 		ensure_fields()
-		for component in ("ERPNext", "Proxmox", "WordPress", "Matomo"):
+		components = ("ERPNext", "Proxmox", "WordPress", "Matomo", "Vaultwarden", "Nextcloud", "Nextcloud Passwords")
+		for component in components:
 			ensure("Scope Stack Component", component, {"component_name": component})
 		for order, (letter, group) in enumerate(GROUPS.items()):
 			ensure("Item Group", group, {"item_group_name": group, "parent_item_group": ROOT_GROUP})
@@ -103,6 +106,14 @@ class ScopeTestCase(ERPNextTestSuite):
 		catalogue(INTAKE, GROUPS["I"], (FOUNDATION,))
 		catalogue(STORE, GROUPS["W"], (SITE, INTAKE), scope_acceptance="A test order is paid.")
 		catalogue(LATER, GROUPS["I"], (INTAKE,), scope_later=1)
+		catalogue(
+			PASSWORDS,
+			GROUPS["F"],
+			(FOUNDATION,),
+			stack="Vaultwarden",
+			scope_stack_rules=[{"when_present": "Nextcloud", "use_stack": "Nextcloud Passwords"}],
+		)
+		catalogue(FILES, GROUPS["F"], (FOUNDATION,), stack="Nextcloud")
 		if frappe.db.exists("Item", OUTSIDER):
 			frappe.delete_doc("Item", OUTSIDER, force=True, ignore_permissions=True)
 		frappe.get_doc(
@@ -187,6 +198,28 @@ class Catalogue(ScopeTestCase):
 		doc.save()
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_drafts(doc)
+
+
+class StackRules(ScopeTestCase):
+	def test_stack_follows_what_the_scope_includes(self):
+		doc = self.new_scope()
+		scope.add_items(doc, [PASSWORDS])
+		doc.save()
+		self.assertEqual(self.rows(doc)[PASSWORDS].stack, "Vaultwarden", "no Nextcloud in the scope")
+		scope.add_items(doc, [FILES])
+		doc.save()
+		self.assertEqual(self.rows(doc)[PASSWORDS].stack, "Nextcloud Passwords")
+		self.rows(doc)[FILES].withdrawn = 1
+		doc.save()
+		self.assertEqual(self.rows(doc)[PASSWORDS].stack, "Vaultwarden", "a withdrawn item doesn't count")
+
+	def test_a_stack_set_by_hand_is_kept(self):
+		doc = self.new_scope()
+		scope.add_items(doc, [PASSWORDS, FILES])
+		doc.save()
+		self.rows(doc)[PASSWORDS].stack = "ERPNext"
+		doc.save()
+		self.assertEqual(self.rows(doc)[PASSWORDS].stack, "ERPNext")
 
 
 class Highlights(ScopeTestCase):

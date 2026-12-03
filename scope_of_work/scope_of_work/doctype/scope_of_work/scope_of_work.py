@@ -25,6 +25,7 @@ class ScopeofWork(Document):
 				row.branch = frappe.get_cached_value("Item", row.item_code, "item_group")
 			if not row.item_name:
 				row.item_name = frappe.get_cached_value("Item", row.item_code, "item_name")
+		scope.apply_stack_rules(self)
 		self.keep_sent_ids()
 		scope.estimate(self, scope.build(self))
 

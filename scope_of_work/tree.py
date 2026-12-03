@@ -332,6 +332,15 @@ def next_id(used: set[str], letter: str, option_of: str = "") -> str:
 	return f"{letter}{max(numbers, default=0) + 1}"
 
 
+def stack_for(default: str, rules: list[tuple[str, str]], present: set[str]) -> str:
+	"""An item's proposed stack component: the first (when present, use) rule whose component another item in the
+	scope is built on, else the item's own default."""
+	for when, use in rules:
+		if when in present:
+			return use
+	return default
+
+
 def requires_text(e: Entry) -> str:
 	parts = list(e.requires)
 	if e.any_of:

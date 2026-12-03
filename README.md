@@ -24,6 +24,9 @@ Nothing is submitted. The app ships no catalogue: item wording, prices and clien
 - **Every item names a proposed stack component** (ERPNext, WordPress, Proxmox, OPNsense…), picked from
   *Scope Stack Component*. It shows in the item's box on the drawing, in the document and on the quote line;
   a scope with an item lacking one is refused.
+- **Stack rules**: an Item can propose a different component depending on the rest of the scope (for
+  example a password manager on Nextcloud Passwords when the scope includes Nextcloud, otherwise its own
+  default). Applied on every save; withdrawn and later items don't count; a stack set by hand is kept.
 - **Choice groups** (exactly one option is taken, such as own server or hosting as a service) are an Item
   with *Choice group* ticked; each option is an Item with *Option of* set to it. Other items require the
   group, never an option.

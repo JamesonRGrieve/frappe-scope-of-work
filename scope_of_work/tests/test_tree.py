@@ -273,5 +273,13 @@ class Markdown(unittest.TestCase):
 		self.assertIn("X1 Point of sale  [later]", doc)
 
 
+class StackFor(unittest.TestCase):
+	def test_first_matching_rule_else_default(self):
+		rules = [("Nextcloud", "Nextcloud Passwords"), ("ERPNext", "Other")]
+		self.assertEqual(t.stack_for("Vaultwarden", rules, set()), "Vaultwarden")
+		self.assertEqual(t.stack_for("Vaultwarden", rules, {"Nextcloud", "ERPNext"}), "Nextcloud Passwords")
+		self.assertEqual(t.stack_for("Vaultwarden", rules, {"ERPNext"}), "Other")
+
+
 if __name__ == "__main__":
 	unittest.main()

@@ -13,7 +13,8 @@ Shape (every key but the marked ones is optional)::
          "later": false, "required": false, "charge": "One-time" | "Per month",
          "delivers": ["…"], "acceptance": "…", "note": "…", "provides": "…",
          "requested": false, "recommended": false, "reason": "", "opted_in": false,
-         "default_option": false}
+         "default_option": false,
+         "stack_rules": [{"when": "Nextcloud", "use": "Nextcloud Passwords"}]}
       ],
       "scope": {"title": "…", "party_type": "Customer" | "Lead" | "Prospect", "party": "…",   # required
                 "prepared_for": "…", "company": "…", "price_list": "…", "date": "YYYY-MM-DD",
@@ -22,7 +23,8 @@ Shape (every key but the marked ones is optional)::
     }
 
 "stack" is the proposed stack component (a Scope Stack Component, created if missing); every item but a
-choice group needs one. Prerequisites name item IDs (as in the source scope), not item codes, and the IDs are kept. A catalogue Item
+choice group needs one. "stack_rules" proposes another component when the scope includes an item built on
+"when" (the first match wins; components are created if missing). Prerequisites name item IDs (as in the source scope), not item codes, and the IDs are kept. A catalogue Item
 that already exists is left as it is (its wording on the scope row still comes from the file); a branch's Item
 Group is created if missing and its letter, colour and order are set.
 """
@@ -47,7 +49,11 @@ def import_scope(data: dict[str, Any]) -> str:
 		if item["branch"] not in groups:
 			frappe.throw(_("{0} is in branch {1}, which the file does not define.").format(item["id"], item["branch"]))
 	uom = data.get("uom") or "Nos"
-	for component in sorted({item["stack"] for item in items if item.get("stack")}):
+	components = {item["stack"] for item in items if item.get("stack")}
+	for item in items:
+		for rule in item.get("stack_rules") or []:
+			components |= {rule["when"], rule["use"]}
+	for component in sorted(components):
 		if not frappe.db.exists("Scope Stack Component", component):
 			frappe.get_doc({"doctype": "Scope Stack Component", "component_name": component}).insert()
 	for item in prerequisites_first(items, by_id):
@@ -170,6 +176,9 @@ def ensure_item(item: dict[str, Any], by_id: dict[str, dict[str, Any]], group: s
 			"scope_required": int(bool(item.get("required"))),
 			"scope_charge": item.get("charge") or t.ONE_TIME,
 			"scope_stack": item.get("stack") or None,
+			"scope_stack_rules": [
+				{"when_present": rule["when"], "use_stack": rule["use"]} for rule in item.get("stack_rules") or []
+			],
 			"scope_requires": [{"requirement": code(r)} for r in item.get("requires") or []]
 			+ [{"requirement": code(r), "any_of": 1} for r in item.get("any_of") or []],
 			"scope_delivers": "\n".join(item.get("delivers") or []),

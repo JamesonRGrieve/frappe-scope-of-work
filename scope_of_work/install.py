@@ -66,9 +66,18 @@ ITEM_FIELDS = [
 		"description": "What the item is built on (ERPNext, WordPress, Proxmox, OPNsense…); shown in its box on the drawing.",
 	},
 	{
+		"fieldname": "scope_stack_rules",
+		"fieldtype": "Table",
+		"options": "Scope Item Stack Rule",
+		"label": "Stack depends on the scope",
+		"insert_after": "scope_stack",
+		"depends_on": "eval:doc.scope_enabled && !doc.scope_is_choice_group",
+		"description": "The first rule whose component another item in the scope is built on wins; otherwise the proposed component above.",
+	},
+	{
 		"fieldname": "scope_column_break",
 		"fieldtype": "Column Break",
-		"insert_after": "scope_stack",
+		"insert_after": "scope_stack_rules",
 	},
 	{
 		"fieldname": "scope_requires",

@@ -1,0 +1,44 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 12:00:00.000000",
+ "description": "When the scope already has an item built on one component, propose another for this item.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "when_present",
+  "use_stack"
+ ],
+ "fields": [
+  {
+   "fieldname": "when_present",
+   "fieldtype": "Link",
+   "label": "When the scope includes",
+   "options": "Scope Stack Component",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 5
+  },
+  {
+   "fieldname": "use_stack",
+   "fieldtype": "Link",
+   "label": "Build on",
+   "options": "Scope Stack Component",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 5
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Scope of Work",
+ "name": "Scope Item Stack Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

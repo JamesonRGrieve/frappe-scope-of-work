@@ -138,6 +138,33 @@ def add_items(doc: Any, codes: list[str], requested: bool = False, recommended: 
 	return added
 
 
+def apply_stack_rules(doc: Any) -> list[str]:
+	"""Set each row's stack from its catalogue Item's stack rules against what the rest of the scope is built on
+	(withdrawn and later items don't count). A row whose stack was set by hand to something the rules never
+	propose is left alone. Returns the IDs whose stack changed."""
+	changed = []
+	for row in doc.items:
+		if row.is_choice_group or not row.item_code or not frappe.db.exists("Item", row.item_code):
+			continue
+		item = frappe.get_cached_doc("Item", row.item_code)
+		rules = [(r.when_present, r.use_stack) for r in item.get("scope_stack_rules") or []]
+		if not rules:
+			continue
+		default = item.get("scope_stack") or ""
+		if (row.stack or "") not in {default, *(use for _when, use in rules)}:
+			continue
+		present = {
+			other.stack
+			for other in doc.items
+			if other is not row and other.stack and not other.withdrawn and not other.later
+		}
+		stack = t.stack_for(default, rules, present)
+		if stack != (row.stack or ""):
+			row.stack = stack
+			changed.append(row.scope_id)
+	return changed
+
+
 def price_of(doc: Any, code: str) -> float:
 	"""The item's price on the scope's price list; zero (printed TBS) when there is none. Never inferred."""
 	if not doc.price_list:

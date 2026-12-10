@@ -88,7 +88,14 @@ class Allowed(ApiTestCase):
 	def test_documents_packages_revisions_and_links(self):
 		if frappe.db.exists("Scope Package", PACKAGE):
 			frappe.delete_doc("Scope Package", PACKAGE, force=True)
-		frappe.get_doc({"doctype": "Scope Package", "package_name": PACKAGE, "items": [{"item_code": STORE}]}).insert()
+		frappe.get_doc(
+			{
+				"doctype": "Scope Package",
+				"package_name": PACKAGE,
+				"description": "A shop.",
+				"items": [{"item_code": STORE}],
+			}
+		).insert()
 		doc = self.opened()
 		self.assertEqual(api.add_package(doc.name, PACKAGE), ["I1", "W2"])
 		self.assertIn(f"{doc.name} tree.svg", api.attach_files(doc.name))

@@ -15,14 +15,15 @@
    "fieldtype": "Data",
    "label": "Package",
    "reqd": 1,
-   "unique": 1,
-   "in_list_view": 1
+   "unique": 1
   },
   {
    "fieldname": "description",
    "fieldtype": "Small Text",
    "label": "What it is for",
-   "in_list_view": 1
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "One line shown in the package list and when picking a package."
   },
   {
    "fieldname": "items",
@@ -34,7 +35,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-24 12:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Scope of Work",
  "name": "Scope Package",
@@ -76,5 +77,6 @@
  "states": [],
  "autoname": "field:package_name",
  "naming_rule": "By fieldname",
- "title_field": "package_name"
+ "title_field": "package_name",
+ "search_fields": "description"
 }

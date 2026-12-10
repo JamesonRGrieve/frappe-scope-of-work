@@ -154,6 +154,7 @@ class EstimateAndRevisionPaths(ScopeTestCase):
 	def test_per_month_items_are_not_in_the_one_time_total(self):
 		doc = accepted_scope(self, monthly=True)
 		self.assertEqual(doc.total_price, 6000 + 2500 + 5000)
+		self.assertEqual(doc.total_monthly, 150, "the hosted option is the monthly total")
 
 	def test_revision_state(self):
 		doc = frappe.new_doc("Scope of Work")

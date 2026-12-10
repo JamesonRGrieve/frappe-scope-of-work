@@ -379,7 +379,7 @@ def money(value: Decimal | None, currency: str) -> str:
 
 # ---- SVG
 
-BOX_W, BOX_H, COL_W, ROW_H, LEFT, TOP = 264, 54, 344, 66, 30, 118
+BOX_W, BOX_H, COL_W, ROW_H, LEFT, TOP = 264, 54, 344, 66, 30, 134
 REQUESTED_COLOUR = "#f2b134"
 RECOMMENDED_COLOUR = "#5fd39a"
 TEXT_W = 7.9  # average width of a bold 14px Helvetica character
@@ -417,9 +417,11 @@ def svg(tree: Tree) -> str:
 		f'<text x="{LEFT}" y="34" fill="#e8edf2" font-size="22" font-weight="bold">{escape(scope.title)}</text>',
 		f'<text x="{LEFT}" y="56" fill="#c5ced8" font-size="14">Prepared for {escape(scope.prepared_for)} · '
 		f"{escape(scope.date)}</text>",
-		f'<text x="{LEFT}" y="78" fill="#9aa7b4" font-size="12">Each item unlocks when everything it is joined to on '
-		"its left is taken. Dashed line: a prerequisite from another branch, or one of alternatives. Dashed box: a "
-		"later item, not priced here. Bracketed group: choose exactly one.</text>",
+		# The legend is two short lines: one line ran past the right edge of the narrowest drawing (1020 wide).
+		f'<text x="{LEFT}" y="80" fill="#9aa7b4" font-size="12">Each item unlocks when everything it is joined to on '
+		"its left is taken. Bracketed group: choose exactly one.</text>",
+		f'<text x="{LEFT}" y="96" fill="#9aa7b4" font-size="12">Dashed line: a prerequisite from another branch, or '
+		"one of alternatives. Dashed box: a later item, not priced here.</text>",
 	]
 	for tier in range(tiers):
 		label = "TIER 0: ROOT" if tier == 0 else f"TIER {tier}"

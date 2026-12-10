@@ -55,24 +55,20 @@
    "fieldtype": "Link",
    "label": "Item",
    "options": "Item",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 2
+   "reqd": 1
   },
   {
    "fieldname": "item_name",
    "fieldtype": "Data",
    "label": "Name",
    "in_list_view": 1,
-   "columns": 2
+   "columns": 5
   },
   {
    "fieldname": "stack",
    "fieldtype": "Link",
    "label": "Proposed stack",
    "options": "Scope Stack Component",
-   "in_list_view": 1,
-   "columns": 1,
    "description": "What the item is built on; shown in its box on the drawing."
   },
   {
@@ -134,16 +130,12 @@
   {
    "fieldname": "requested",
    "fieldtype": "Check",
-   "label": "Requested by client",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Requested by client"
   },
   {
    "fieldname": "recommended",
    "fieldtype": "Check",
-   "label": "Recommended",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Recommended"
   },
   {
    "fieldname": "reason",
@@ -160,7 +152,7 @@
    "fieldtype": "Check",
    "label": "Opted in",
    "in_list_view": 1,
-   "columns": 1
+   "columns": 2
   },
   {
    "fieldname": "delivered",
@@ -185,7 +177,7 @@
    "label": "Price",
    "options": "currency",
    "in_list_view": 1,
-   "columns": 1,
+   "columns": 2,
    "description": "From the scope's price list. Zero prints TBS."
   },
   {
@@ -254,7 +246,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-24 12:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Scope of Work",
  "name": "Scope of Work Item",

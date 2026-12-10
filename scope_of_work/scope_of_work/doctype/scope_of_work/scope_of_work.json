@@ -16,12 +16,16 @@
   "price_list",
   "currency",
   "signatory",
-  "section_items",
+  "section_totals",
+  "total_price",
+  "column_break_top_totals",
+  "total_monthly",
+  "section_intro",
   "intro",
+  "section_items",
   "items",
   "tree_preview",
   "section_internal",
-  "total_price",
   "total_cost",
   "column_break_totals",
   "total_hours",
@@ -133,15 +137,49 @@
    "label": "Signed for the company by"
   },
   {
-   "fieldname": "section_items",
+   "fieldname": "section_totals",
    "fieldtype": "Section Break",
-   "label": "Items"
+   "label": "Totals of the marked items"
+  },
+  {
+   "fieldname": "total_price",
+   "fieldtype": "Currency",
+   "label": "One-off",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "column_break_top_totals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_monthly",
+   "fieldtype": "Currency",
+   "label": "Per month",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "section_intro",
+   "fieldtype": "Section Break",
+   "label": "Opening paragraph (optional)",
+   "collapsible": 1,
+   "collapsible_depends_on": "intro"
   },
   {
    "fieldname": "intro",
    "fieldtype": "Small Text",
    "label": "Opening paragraph",
-   "description": "Optional; printed at the start of How this scope works."
+   "description": "Printed at the start of How this scope works."
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Items"
   },
   {
    "fieldname": "items",
@@ -159,14 +197,6 @@
    "fieldtype": "Section Break",
    "label": "Internal estimate (never printed)",
    "collapsible": 1
-  },
-  {
-   "fieldname": "total_price",
-   "fieldtype": "Currency",
-   "label": "Price of the marked items (one-time)",
-   "options": "currency",
-   "read_only": 1,
-   "no_copy": 1
   },
   {
    "fieldname": "total_cost",
@@ -360,7 +390,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-24 12:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Scope of Work",
  "name": "Scope of Work",

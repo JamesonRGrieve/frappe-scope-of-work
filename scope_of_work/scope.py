@@ -263,10 +263,11 @@ def suggestions(doc: Any) -> list[dict[str, Any]]:
 
 
 def estimate(doc: Any, tree: t.Tree) -> None:
-	"""Row margins, and totals over what the scope charges now (opted-in and required one-time items, a choice
-	group's chosen or default option). Items priced below their internal cost are listed."""
+	"""Row margins, and totals over what the scope charges now (opted-in and required items, a choice group's
+	chosen or default option): one-off and per month, shown at the top of the form, and the internal cost and
+	hours of the one-off work. Items priced below their internal cost are listed."""
 	by_id = {row.scope_id: row for row in doc.items}
-	price = cost = hours = 0.0
+	price = monthly = cost = hours = 0.0
 	below = []
 	for row in doc.items:
 		rate = flt(row.rate)
@@ -279,9 +280,11 @@ def estimate(doc: Any, tree: t.Tree) -> None:
 		if e.charge == t.ONE_TIME:
 			price += flt(row.rate)
 			cost += flt(row.cost)
+		else:
+			monthly += flt(row.rate)
 		if flt(row.rate) and flt(row.cost) > flt(row.rate):
 			below.append(e.id)
-	doc.total_price, doc.total_cost, doc.total_hours = price, cost, hours
+	doc.total_price, doc.total_monthly, doc.total_cost, doc.total_hours = price, monthly, cost, hours
 	doc.total_margin = (price - cost) / price * 100 if price and cost else 0
 	doc.below_cost = ", ".join(below)
 

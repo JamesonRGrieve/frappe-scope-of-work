@@ -425,6 +425,7 @@ class Estimate(ScopeTestCase):
 		self.assertEqual((site.hours, site.cost), (12, 3000))
 		self.assertAlmostEqual(site.margin, -20.0)
 		self.assertEqual(doc.total_price, 4000 + 6000 + 2500, "default option, required root and the opted-in site")
+		self.assertEqual(doc.total_monthly, 0)
 		self.assertEqual(doc.total_cost, 3000)
 		self.assertEqual(doc.total_hours, 12)
 		self.assertEqual(doc.below_cost, "W1")
@@ -439,6 +440,7 @@ class Packages(ScopeTestCase):
 			{
 				"doctype": "Scope Package",
 				"package_name": PACKAGE,
+				"description": "A site with an intake form.",
 				"items": [{"item_code": SITE}, {"item_code": INTAKE, "recommended": 1}],
 			}
 		).insert()

@@ -143,9 +143,10 @@ class Allowed(ApiTestCase):
 	def test_the_client_page_refuses_a_malformed_choice(self):
 		doc = self.opened()
 		key = api.share_with_client(doc.name)
-		with self.assertRaises(frappe.ValidationError):
+		# The message, not only the class: an earlier refusal (a dead link, a locked scope) is a ValidationError too.
+		with self.assertRaisesRegex(frappe.ValidationError, "Bad request"):
 			api.client_opt_in.__wrapped__(key.split("key=")[1], json.dumps({"W1": True}))
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaisesRegex(frappe.ValidationError, "Bad request"):
 			api.client_opt_in.__wrapped__(key.split("key=")[1], json.dumps([1]))
 
 

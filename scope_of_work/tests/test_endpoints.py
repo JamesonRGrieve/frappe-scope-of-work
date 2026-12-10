@@ -6,6 +6,8 @@ both with a 500 (app-shots run 9); such a revision is now refused where it is wr
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
@@ -19,14 +21,35 @@ from scope_of_work.tests.test_scope import LATER, OWN, STORE, ScopeTestCase
 OK = 200
 
 
+LOCALS = ("request", "request_ip", "form_dict", "response")
+
+
+@contextmanager
+def a_request(path: str, form: dict[str, Any]) -> Iterator[None]:
+	"""A GET of `path` for the length of the block. Leaving a request on frappe.local would make every later
+	test run as if inside it (rate limits count against it, for one), so the earlier locals come back after."""
+	missing = object()
+	saved = {name: getattr(frappe.local, name, missing) for name in LOCALS}
+	try:
+		set_request(method="GET", path=path)
+		# A real request fills form_dict from the query string; the test request doesn't.
+		frappe.local.form_dict = frappe._dict(form)
+		yield
+	finally:
+		for name, value in saved.items():
+			if value is missing:
+				if hasattr(frappe.local, name):
+					delattr(frappe.local, name)
+			else:
+				setattr(frappe.local, name, value)
+
+
 def get_page(path: str) -> tuple[int, str]:
 	"""(status, body) of a guest's GET of `path` through Frappe's website stack."""
 	frappe.set_user("Guest")
 	try:
-		set_request(method="GET", path=path)
-		# A real request fills form_dict from the query string; the test request doesn't.
-		frappe.local.form_dict = frappe._dict(parse_qsl(urlsplit(path).query))
-		response = get_response(urlsplit(path).path)
+		with a_request(path, dict(parse_qsl(urlsplit(path).query))):
+			response = get_response(urlsplit(path).path)
 		return response.status_code, response.get_data(as_text=True)
 	finally:
 		frappe.set_user("Administrator")
@@ -36,9 +59,8 @@ def call_api(method: str, **args: Any) -> tuple[int, Any]:
 	"""(status, message) of a GET of /api/method/<method> through Frappe's API handler."""
 	from frappe import api
 
-	set_request(method="GET", path=f"/api/method/{method}")
-	frappe.local.form_dict = frappe._dict(args)
-	response = api.handle(frappe.local.request)
+	with a_request(f"/api/method/{method}", args):
+		response = api.handle(frappe.local.request)
 	return response.status_code, json.loads(response.get_data(as_text=True)).get("message")
 
 

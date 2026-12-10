@@ -148,7 +148,7 @@ class Drawing(unittest.TestCase):
 		find(items, "F1").required = False
 		find(items, "F1").delivered = True
 		find(items, "H1b").opted_in = True
-		find(items, "W1").opted_in = True
+		find(items, "I1").opted_in = True  # no tags, so its "opted in" has room to print whole
 		find(items, "W1").requested = find(items, "W1").recommended = True
 		unused = t.Branch("Q", "Unused", "#000000")
 		tree = t.Tree(t.Scope("Retail Platform", "Test Client", "2026-11-24", items, [*BRANCHES, unused]))

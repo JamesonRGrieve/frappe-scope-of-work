@@ -68,6 +68,18 @@ class Endpoints(ScopeTestCase):
 		self.assertEqual(status, OK)
 		self.assertTrue(message.startswith("<svg"))
 
+	def test_what_record_revision_writes_passes_the_check(self):
+		from scope_of_work.scope_of_work.doctype.scope_of_work_revision.scope_of_work_revision import check_snapshot
+
+		doc = self.sent_scope()
+		stored = frappe.get_all(
+			"Scope of Work Revision", filters={"scope": doc.name}, fields=["name", "snapshot"], order_by="revision"
+		)
+		self.assertEqual(len(stored), 1)
+		check_snapshot(stored[0].snapshot)  # a revision already on a site, re-checked as stored
+		frappe.get_doc("Scope of Work Revision", stored[0].name).save()  # and saved again unchanged
+		self.assertEqual(scope.revision_state(doc)[:2], (2, True), "the scope has changed since it was sent")
+
 	def test_a_snapshot_that_is_not_a_list_of_rows_is_refused(self):
 		doc = self.sent_scope()
 		for snapshot in (

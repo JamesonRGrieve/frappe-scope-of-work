@@ -7,8 +7,21 @@
 .sow-page { max-width: 1100px; margin: 0 auto; padding: 16px; font-size: 15px; }
 .sow-page h1 { font-size: 26px; margin-bottom: 4px; }
 .sow-page .sub { color: #5a6570; margin-bottom: 16px; }
-.sow-page .drawing { overflow: auto; border-radius: 10px; margin: 16px 0 24px; max-height: 70vh; }
-.sow-page .drawing svg { max-width: none; }
+.sow-page .drawing { overflow: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border-radius: 10px;
+	margin: 16px 0 24px; max-height: 70vh; }
+.sow-page .drawing svg { max-width: none !important; height: auto; display: block; }
+/* A phone gets the drawing's tiers as a stacked list: the drawing is at least 1020 wide. */
+.sow-page .tiers { display: none; background: #11161c; color: #e8edf2; border-radius: 10px; padding: 14px 12px;
+	margin: 16px 0 24px; }
+.sow-page .tiers .tier-label { color: #6f7d8b; font-size: 12px; letter-spacing: 1px; margin: 12px 0 6px; }
+.sow-page .tiers .tier-label:first-child { margin-top: 0; }
+.sow-page .tiers .box { background: #1b232c; border-left: 5px solid; border-radius: 6px; padding: 8px 10px;
+	margin-bottom: 6px; overflow-wrap: anywhere; }
+.sow-page .tiers .box.later { border-style: dashed; color: #9aa7b4; }
+.sow-page .tiers .box .box-name { font-weight: 600; }
+.sow-page .tiers .box .box-sub { color: #9aa7b4; font-size: 12px; margin-top: 2px; }
+.sow-page .tiers .box .pill { border-color: #6f7d8b; color: #c5ced8; }
+@media (max-width: 640px) { .sow-page .drawing { display: none; } .sow-page .tiers { display: block; } }
 .sow-page .branch { margin-top: 22px; font-weight: 600; font-size: 17px; border-bottom: 3px solid; padding-bottom: 4px; }
 .sow-page .item { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; padding: 10px 4px; border-bottom: 1px solid #e3e7eb;
 	scroll-margin-top: 16px; scroll-margin-bottom: 96px; }
@@ -47,6 +60,22 @@
 	ones we suggest.</p>
 	{% if locked %}<p><b>This scope is {{ status | lower }}; it can no longer be changed here.</b></p>{% endif %}
 	<div class="drawing">{{ drawing }}</div>
+	<div class="tiers" aria-label="The tech tree by tier">
+	{% for tier in tiers %}
+		<div class="tier-label">{{ tier.label }}</div>
+		{% for box in tier.boxes %}
+		<div class="box{% if box.later %} later{% endif %}" style="border-left-color: {{ box.colour }}">
+			<div class="box-name">{{ box.id }} {{ box.name }}</div>
+			<div class="box-sub">
+				{% if box.stack %}<span class="pill">{{ box.stack }}</span>{% endif %}
+				{% if box.later %}later, not priced{% endif %}
+				{% if box.needs != "none" %}needs {{ box.needs }}{% endif %}
+			</div>
+			{% if box.options %}<div class="box-sub">Choose one: {{ box.options | join(" · ") }}</div>{% endif %}
+		</div>
+		{% endfor %}
+	{% endfor %}
+	</div>
 	<form id="sow-form">
 	{% set ns = namespace(branch="") %}
 	{% for it in items %}

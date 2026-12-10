@@ -338,6 +338,13 @@ class ClientPagePaths(ScopeTestCase):
 		self.assertEqual(items["F1"]["meta"], "Required · needs H1")
 		self.assertEqual(items["H1"]["meta"], "Required")
 		self.assertEqual(items["I1"]["price"], "TBS")
+		# A phone's stacked tiers: the root group lists its options, the later item is marked.
+		boxes = {b["id"]: b for tier in context["tiers"] for b in tier["boxes"]}
+		self.assertEqual(context["tiers"][0]["label"], "TIER 0: ROOT")
+		self.assertTrue(boxes["H1"]["options"])
+		self.assertTrue(boxes["X1"]["later"])
+		self.assertEqual(boxes["I1"]["needs"], "F1")
+		self.assertNotIn("H1a", boxes)
 
 
 class ImportPaths(ScopeTestCase):

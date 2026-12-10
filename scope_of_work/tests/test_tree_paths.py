@@ -164,6 +164,19 @@ class Drawing(unittest.TestCase):
 		self.assertIn(">required</text>", t.svg(t.Tree(scope())))
 
 
+class Tiers(unittest.TestCase):
+	def test_the_drawings_columns_as_a_list(self):
+		tree = t.Tree(scope())
+		listed = t.tiers(tree)
+		self.assertEqual([label for label, _boxes in listed][:2], ["TIER 0: ROOT", "TIER 1"])
+		self.assertEqual([e.id for e in listed[0][1]], ["H1"], "a choice group's options hang off the group")
+		self.assertEqual([e.id for e in listed[1][1]], ["F1"])
+		ids = [e.id for _label, boxes in listed for e in boxes]
+		self.assertEqual(sorted(ids), sorted(e.id for e in tree.entries if not e.choice_of))
+		for label, boxes in listed:
+			self.assertEqual({tree.tier[e.id] for e in boxes}, {int(label.split()[1].rstrip(":"))})
+
+
 class Document(unittest.TestCase):
 	def test_intro_payment_terms_changes_and_general_provides(self):
 		document = t.markdown(

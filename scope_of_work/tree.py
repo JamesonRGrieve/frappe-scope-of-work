@@ -341,6 +341,20 @@ def stack_for(default: str, rules: list[tuple[str, str]], present: set[str]) -> 
 	return default
 
 
+def tier_label(tier: int) -> str:
+	return "TIER 0: ROOT" if tier == 0 else f"TIER {tier}"
+
+
+def tiers(tree: Tree) -> list[tuple[str, list[Entry]]]:
+	"""The drawing's columns as a list, for a screen too narrow for the drawing: (label, items) per tier, items in
+	row order. A choice group's options are not listed separately; they hang off the group in tree.options."""
+	columns: dict[int, list[Entry]] = {}
+	for e in tree.ordered():
+		if not e.choice_of:
+			columns.setdefault(tree.tier[e.id], []).append(e)
+	return [(tier_label(tier), columns[tier]) for tier in sorted(columns)]
+
+
 def requires_text(e: Entry) -> str:
 	parts = list(e.requires)
 	if e.any_of:
@@ -424,7 +438,7 @@ def svg(tree: Tree) -> str:
 		"one of alternatives. Dashed box: a later item, not priced here.</text>",
 	]
 	for tier in range(tiers):
-		label = "TIER 0: ROOT" if tier == 0 else f"TIER {tier}"
+		label = tier_label(tier)
 		out.append(
 			f'<text x="{LEFT + tier * COL_W + BOX_W / 2}" y="{TOP - 14}" fill="#6f7d8b" font-size="12" '
 			f'text-anchor="middle" letter-spacing="1">{label}</text>'

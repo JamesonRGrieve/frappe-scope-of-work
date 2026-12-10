@@ -89,9 +89,29 @@ def get_context(context):
 				"meta": meta(e, t.requires_text(e) if not e.choice_of else ""),
 			}
 		)
+	# The drawing is a wide picture; a phone gets the same tiers as a stacked list instead (scope.html).
+	tier_list = [
+		{
+			"label": label,
+			"boxes": [
+				{
+					"id": e.id,
+					"name": e.name,
+					"stack": e.stack,
+					"colour": tree.branches[e.branch].colour,
+					"later": e.later,
+					"needs": t.requires_text(e),
+					"options": [f"{o.id} {o.name}" for o in tree.options.get(e.id, [])],
+				}
+				for e in boxes
+			],
+		}
+		for label, boxes in t.tiers(tree)
+	]
 	context.update(
 		{
 			"title": doc.title,
+			"tiers": tier_list,
 			"doc": doc,
 			"key": frappe.form_dict.get("key"),
 			"prepared_for": doc.prepared_for or sow.party_display(doc),

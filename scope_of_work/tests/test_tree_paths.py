@@ -150,7 +150,8 @@ class Drawing(unittest.TestCase):
 		find(items, "H1b").opted_in = True
 		find(items, "W1").opted_in = True
 		find(items, "W1").requested = find(items, "W1").recommended = True
-		tree = t.Tree(scope(items, branches=[*BRANCHES, t.Branch("Q", "Unused", "#000000")]))
+		unused = t.Branch("Q", "Unused", "#000000")
+		tree = t.Tree(t.Scope("Retail Platform", "Test Client", "2026-11-24", items, [*BRANCHES, unused]))
 		drawing = t.svg(tree)
 		ET.fromstring(drawing)
 		self.assertIn("optional · choose one or none", drawing)

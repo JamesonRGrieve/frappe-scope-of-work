@@ -587,7 +587,8 @@ def make_project(doc: Any) -> str:
 	project = frappe.get_doc(
 		{
 			"doctype": "Project",
-			"project_name": f"{doc.title} ({doc.prepared_for or doc.party})"[:140],
+			# Project names are unique: two scopes for one client may share a title, so the scope's name is in it.
+			"project_name": f"{doc.title} ({doc.prepared_for or doc.party}, {doc.name})"[:140],
 			"company": doc.company,
 			"customer": doc.party if doc.party_type == "Customer" else None,
 			"expected_start_date": frappe.utils.today(),

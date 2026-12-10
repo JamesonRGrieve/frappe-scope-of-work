@@ -4,6 +4,7 @@ Scope of Work controller, the client page, the importer and Nextcloud filing."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import frappe
@@ -82,7 +83,8 @@ class CataloguePaths(ScopeTestCase):
 		self.assertEqual(scope.refresh_rates(doc), 0)
 
 	def test_stack_rules_skip_rows_with_no_catalogue_item(self):
-		doc = frappe._dict(
+		# A namespace, not frappe._dict: a dict's `items` is its method.
+		doc = SimpleNamespace(
 			items=[
 				frappe._dict(scope_id="W1", item_code="", is_choice_group=0, stack="ERPNext"),
 				frappe._dict(scope_id="W2", item_code=STRAY, is_choice_group=0, stack="ERPNext"),
@@ -182,7 +184,9 @@ class PartyPaths(ScopeTestCase):
 		lead = frappe.get_doc({"doctype": "Lead", "lead_name": "SOW Person Lead"}).insert(ignore_permissions=True)
 		self.assertEqual(scope.party_display(frappe._dict(party_type="Lead", party=lead.name)), "SOW Person Lead")
 		if not frappe.db.exists("Prospect", "SOW Prospect"):
-			frappe.get_doc({"doctype": "Prospect", "company_name": "SOW Prospect"}).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Prospect", "company_name": "SOW Prospect", "company": COMPANY}).insert(
+				ignore_permissions=True
+			)
 		self.assertEqual(scope.party_display(frappe._dict(party_type="Prospect", party="SOW Prospect")), "SOW Prospect")
 		self.assertEqual(
 			scope.party_display(frappe._dict(party_type="Customer", party=CUSTOMER)),
@@ -237,10 +241,13 @@ class DraftPaths(ScopeTestCase):
 		self.rows(doc)[FOUNDATION].opted_in = 1
 		self.rows(doc)[FOUNDATION].requires = ""
 		self.rows(doc)[SITE].delivers = ""
+		self.rows(doc)[SITE].note = "Needs the DNS records."
 		doc.save()
 		rows = scope.quote_rows(scope.build(doc))
 		self.assertEqual([e.id for e, _alternative in rows], ["F1", "W1"])
-		self.assertEqual(scope.describe(rows[1][0]), "<p><b>Built on:</b> WordPress</p>")
+		self.assertEqual(
+			scope.describe(rows[1][0]), "<p><b>Built on:</b> WordPress</p><p><b>Note:</b> Needs the DNS records.</p>"
+		)
 
 	def test_files_are_replaced_not_piled_up(self):
 		doc = self.new_scope()

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The two pages a person opens, through Frappe's own request stack with a scope that has been sent: the client
+page and the form's drawing must answer 200. A revision whose snapshot is not what Record Revision writes broke
+both with a 500 (app-shots run 9); such a revision is now refused where it is written."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+from urllib.parse import parse_qsl, urlsplit
+
+import frappe
+from frappe.utils import set_request
+from frappe.website.serve import get_response
+
+from scope_of_work import scope
+from scope_of_work.tests.test_scope import LATER, OWN, STORE, ScopeTestCase
+
+OK = 200
+
+
+def get_page(path: str) -> tuple[int, str]:
+	"""(status, body) of a guest's GET of `path` through Frappe's website stack."""
+	frappe.set_user("Guest")
+	try:
+		set_request(method="GET", path=path)
+		# A real request fills form_dict from the query string; the test request doesn't.
+		frappe.local.form_dict = frappe._dict(parse_qsl(urlsplit(path).query))
+		response = get_response(urlsplit(path).path)
+		return response.status_code, response.get_data(as_text=True)
+	finally:
+		frappe.set_user("Administrator")
+
+
+def call_api(method: str, **args: Any) -> tuple[int, Any]:
+	"""(status, message) of a GET of /api/method/<method> through Frappe's API handler."""
+	from frappe import api
+
+	set_request(method="GET", path=f"/api/method/{method}")
+	frappe.local.form_dict = frappe._dict(args)
+	response = api.handle(frappe.local.request)
+	return response.status_code, json.loads(response.get_data(as_text=True)).get("message")
+
+
+class Endpoints(ScopeTestCase):
+	def sent_scope(self) -> Any:
+		"""A scope as it is in use: sent once (a recorded revision), changed since, and shared with the client."""
+		doc = self.new_scope()
+		scope.add_items(doc, [STORE, LATER], requested=True)
+		self.rows(doc)[OWN].default_option = 1
+		doc.save()
+		scope.record_revision(doc)
+		self.rows(doc)[STORE].rate = 5500
+		doc.save()
+		return doc
+
+	def test_the_client_page_answers_200(self):
+		doc = self.sent_scope()
+		key = scope.share_with_client(doc).split("key=")[1]
+		status, body = get_page(f"/scope?key={key}")
+		self.assertEqual(status, OK)
+		self.assertIn(doc.title, body)
+		self.assertIn("<svg", body)
+
+	def test_the_forms_drawing_answers_200(self):
+		doc = self.sent_scope()
+		status, message = call_api("scope_of_work.api.preview", name=doc.name)
+		self.assertEqual(status, OK)
+		self.assertTrue(message.startswith("<svg"))
+
+	def test_a_snapshot_that_is_not_a_list_of_rows_is_refused(self):
+		doc = self.sent_scope()
+		for snapshot in (
+			json.dumps({"title": doc.title, "items": ["W1", "W2"]}),  # what run 9's seed wrote
+			json.dumps(["W1", "W2"]),
+			json.dumps([{"id": "W1"}]),
+			"not json",
+		):
+			revision = frappe.get_doc(
+				{"doctype": "Scope of Work Revision", "scope": doc.name, "revision": 9, "snapshot": snapshot}
+			)
+			with self.subTest(snapshot=snapshot), self.assertRaises(frappe.ValidationError):
+				revision.insert()

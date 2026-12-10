@@ -22,6 +22,9 @@ item wording, prices, client names or a generated scope. Tests use made-up `_Tes
 
 ## Testing
 
+- The gate is `tools/ci.sh` (copied from frappe-new-home-warranty's reference; set only its knob block), run by
+  Forgejo (`.forgejo/workflows/ci.yml`) and on a build runner by `tools/runner-ci.sh <sha> <result dir>` under a
+  Chief of Staff GO. Zephyrex SOP → *Frappe App Testing Standard*: 100% line and branch, every test run.
 - `tools/test-bench.sh up|test|serve|down` (podman, ERPNext v16.36.1). `test` copies the working tree in first.
 - `tests/test_tree.py` also runs without a bench: `python3 -m unittest scope_of_work.tests.test_tree`.
 - `tests/test_scope.py` runs on the ERPNext test DB; it rebuilds its catalogue items in `setUpClass`.

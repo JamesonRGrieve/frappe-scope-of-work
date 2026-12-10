@@ -479,8 +479,8 @@ def quote_rows(tree: t.Tree) -> list[tuple[t.Entry, bool]]:
 def describe(e: t.Entry) -> str:
 	html = "".join(f"<li>{frappe.utils.escape_html(text)}</li>" for text in e.delivers)
 	parts = [f"<ul>{html}</ul>"] if html else []
-	if e.stack:
-		parts.append(f"<p><b>Built on:</b> {frappe.utils.escape_html(e.stack)}</p>")
+	# Quoted and delivered items are never choice groups, so the tree has made sure each has a stack component.
+	parts.append(f"<p><b>Built on:</b> {frappe.utils.escape_html(e.stack)}</p>")
 	if e.acceptance:
 		parts.append(f"<p><b>Acceptance:</b> {frappe.utils.escape_html(e.acceptance)}</p>")
 	if e.note:
@@ -614,8 +614,7 @@ def make_project(doc: Any) -> str:
 			}
 		).insert()
 		tasks[e.id] = task.name
-		if e.stack:
-			add_tag(e.stack, "Task", task.name)
+		add_tag(e.stack, "Task", task.name)
 	doc.db_set("project", project.name)
 	return project.name
 

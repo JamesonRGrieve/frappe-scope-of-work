@@ -545,19 +545,19 @@ def _box(tree: Tree, e: Entry, xy) -> list[str]:
 			f'text-anchor="middle">{text}</text>'
 		)
 		tx -= 4
+	# Every box drawn here has a stack component: the tree refuses an item without one, and groups returned above.
 	sx = text_x
-	if e.stack:
-		stack, _size = fit(e.stack, max(tx - sx - 60, 40), size=10, smallest=10)
-		w = len(stack) * STACK_W + 12
-		out.append(
-			f'<rect x="{sx}" y="{y + 31}" width="{w:.1f}" height="16" rx="4" fill="none" stroke="{colour}" '
-			'stroke-width="1.5"/>'
-		)
-		out.append(
-			f'<text x="{sx + w / 2:.1f}" y="{y + 43}" fill="#e8edf2" font-size="10" font-weight="bold" '
-			f'text-anchor="middle">{escape(stack)}</text>'
-		)
-		sx += w + 6
+	stack, _size = fit(e.stack, max(tx - sx - 60, 40), size=10, smallest=10)
+	w = len(stack) * STACK_W + 12
+	out.append(
+		f'<rect x="{sx}" y="{y + 31}" width="{w:.1f}" height="16" rx="4" fill="none" stroke="{colour}" '
+		'stroke-width="1.5"/>'
+	)
+	out.append(
+		f'<text x="{sx + w / 2:.1f}" y="{y + 43}" fill="#e8edf2" font-size="10" font-weight="bold" '
+		f'text-anchor="middle">{escape(stack)}</text>'
+	)
+	sx += w + 6
 	sub, size = fit(sub, tx - sx - 4, size=12, smallest=10)
 	out.append(f'<text x="{sx:.1f}" y="{y + 43}" fill="#9aa7b4" font-size="{size}">{escape(sub)}</text>')
 	return out

@@ -156,8 +156,7 @@ def ensure_item(item: dict[str, Any], by_id: dict[str, dict[str, Any]], group: s
 		return
 
 	def code(eid: str) -> str:
-		if eid not in by_id:
-			frappe.throw(_("{0} requires {1}, which is not in the file.").format(item["id"], eid))
+		# prerequisites_first has already refused an ID that is not in the file.
 		return by_id[eid]["code"]
 
 	frappe.get_doc(

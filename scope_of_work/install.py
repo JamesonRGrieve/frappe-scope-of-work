@@ -197,5 +197,12 @@ ITEM_GROUP_FIELDS = [
 ]
 
 
+MODULE = "Scope of Work"
+
+
 def ensure_fields() -> None:
-	create_custom_fields({"Item": ITEM_FIELDS, "Item Group": ITEM_GROUP_FIELDS}, update=True)
+	"""Every field carries the app's module, so uninstalling the app removes it."""
+	fields = {"Item": ITEM_FIELDS, "Item Group": ITEM_GROUP_FIELDS}
+	create_custom_fields(
+		{doctype: [{**field, "module": MODULE} for field in defs] for doctype, defs in fields.items()}, update=True
+	)

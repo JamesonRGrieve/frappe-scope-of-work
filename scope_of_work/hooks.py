@@ -14,9 +14,9 @@ required_apps = ["frappe", "erpnext"]
 # Doctype controllers carry their fields' types (the TYPE_CHECKING blocks); exporting a doctype keeps them current.
 export_python_type_annotations = True
 
-# The catalogue lives on Item and Item Group; the fields are created (and kept current) by the app.
-after_install = "scope_of_work.install.ensure_fields"
-after_migrate = "scope_of_work.install.ensure_fields"
+# The catalogue lives on Item and Item Group: the scope_ fields ship as fixtures (App Map rule 6), so every migrate
+# keeps them converged and uninstall removes them with the module.
+fixtures = [{"dt": "Custom Field", "filters": [["module", "=", "Scope of Work"]]}]
 
 # The print format renders the scope through this method.
 jinja = {"methods": ["scope_of_work.printing.scope_html"]}

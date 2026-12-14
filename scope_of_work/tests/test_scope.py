@@ -13,7 +13,6 @@ import frappe
 from erpnext.tests.utils import ERPNextTestSuite
 
 from scope_of_work import scope
-from scope_of_work.install import ensure_fields
 
 COMPANY = "_Test Company"
 CUSTOMER = "_Test Customer"
@@ -67,7 +66,6 @@ class ScopeTestCase(ERPNextTestSuite):
 	@classmethod
 	def setUpClass(cls) -> None:
 		super().setUpClass()
-		ensure_fields()
 		components = ("ERPNext", "Proxmox", "WordPress", "Matomo", "Vaultwarden", "Nextcloud", "Nextcloud Passwords")
 		for component in components:
 			ensure("Scope Stack Component", component, {"component_name": component})

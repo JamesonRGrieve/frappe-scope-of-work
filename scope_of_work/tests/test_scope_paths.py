@@ -4,13 +4,14 @@ Scope of Work controller, the client page, the importer and Nextcloud filing."""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
 import frappe
 
 from scope_of_work import filing, importer, scope
-from scope_of_work.install import ITEM_FIELDS, ITEM_GROUP_FIELDS, MODULE
 from scope_of_work.tests.test_scope import (
 	ANALYTICS,
 	COMPANY,
@@ -47,13 +48,14 @@ def settings(**values: Any) -> None:
 
 
 class Install(ScopeTestCase):
-	def test_every_field_carries_the_module(self) -> None:
-		names = [f["fieldname"] for f in ITEM_FIELDS + ITEM_GROUP_FIELDS]
+	def test_every_fixture_field_is_installed_with_the_module(self) -> None:
+		fixture = Path(scope.__file__).parent / "fixtures" / "custom_field.json"
+		names = [row["fieldname"] for row in json.loads(fixture.read_text())]
 		modules = frappe.get_all(
 			"Custom Field", filters={"fieldname": ["in", names]}, fields=["fieldname", "module"], limit_page_length=0
 		)
 		self.assertEqual(len(modules), len(names))
-		self.assertEqual({m.module for m in modules}, {MODULE})
+		self.assertEqual({m.module for m in modules}, {"Scope of Work"})
 
 
 class CataloguePaths(ScopeTestCase):

@@ -12,8 +12,9 @@ item wording, prices, client names or a generated scope. Tests use made-up `_Tes
 - `tree.py`: pure rules, no Frappe. `Tree` checks a scope (IDs, prerequisites, choice groups, cycles, opt-ins),
   works out tiers (1 + highest prerequisite) and rows (children clustered around their first prerequisite),
   and `svg()` / `markdown()` render it. Every rule of the form lives here.
-- `install.py`: the catalogue fields on Item (`scope_*`, tab *Scope of Work*) and Item Group (branch letter,
-  colour, order), created by `after_install` / `after_migrate`.
+- `fixtures/custom_field.json`: the catalogue fields on Item (`scope_*`, tab *Scope of Work*) and Item Group
+  (branch letter, colour, order), module "Scope of Work" (App Map rule 6: fixtures, never install code).
+  `core_fields.py` declares them as types; `tests/test_core_fields.py` keeps the two in step.
 - `scope.py`: catalogue → scope rows (`add_items`, IDs via `tree.next_id`), scope → `tree.Scope`, the draft
   Quotation and Contract (`make_drafts`), attachments.
 - `api.py`: the whitelisted methods the Scope of Work form calls.

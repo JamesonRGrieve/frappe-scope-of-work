@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 frappe.ui.form.on("Scope of Work", {
+	/** @param {ScopeForm} frm */
 	setup(frm) {
 		frm.set_query("price_list", () => ({ filters: { selling: 1 } }));
 		frm.set_query("item_code", "items", () => ({ filters: { scope_enabled: 1, disabled: 0 } }));
 		frm.set_query("stack", "items", () => ({}));
 	},
 
+	/** @param {ScopeForm} frm */
 	refresh(frm) {
 		draw_preview(frm);
 		if (frm.is_new()) {
@@ -40,8 +42,9 @@ frappe.ui.form.on("Scope of Work", {
 			() => share(frm),
 			client
 		);
-		if (frm.doc.client_link) {
-			frm.add_custom_button(__("Copy Client Link"), () => frappe.utils.copy_to_clipboard(frm.doc.client_link), client);
+		const link = frm.doc.client_link;
+		if (link) {
+			frm.add_custom_button(__("Copy Client Link"), () => frappe.utils.copy_to_clipboard(link), client);
 			frm.add_custom_button(__("Revoke Client Link"), () => call(frm, "revoke_client_link"), client);
 		}
 
@@ -58,9 +61,33 @@ frappe.ui.form.on("Scope of Work", {
 });
 
 /**
- * A Scope of Work form. Its fields are the doctype's (scope_of_work.json).
- * @typedef {FrappeForm} ScopeForm
+ * The Scope of Work fields this script reads (scope_of_work.json).
+ * @typedef {FrappeDoc & {
+ *   readonly below_cost?: string,
+ *   readonly quotation?: string,
+ *   readonly contract?: string,
+ *   readonly client_link?: string,
+ *   readonly status?: "Draft" | "Sent" | "Accepted" | "Withdrawn",
+ *   readonly project?: string,
+ *   readonly subscription?: string,
+ *   readonly party_type?: "Customer" | "Lead" | "Prospect",
+ *   readonly items?: readonly FrappeDoc[],
+ * }} ScopeDoc
  */
+
+/**
+ * A Scope of Work form.
+ * @typedef {FrappeForm<ScopeDoc>} ScopeForm
+ */
+
+/**
+ * A dialog's table value as its rows (a plain value gives none).
+ * @param {FrappeValue | readonly Record<string, FrappeValue>[]} value
+ * @returns {readonly Record<string, FrappeValue>[]}
+ */
+function rows_of(value) {
+	return typeof value === "object" && value !== null ? value : [];
+}
 
 /**
  * Call one of scope_of_work.api's methods on the saved scope, then reload it.
@@ -96,7 +123,7 @@ function add_from_catalogue(frm, flags) {
 		get_query: () => ({ filters: { scope_enabled: 1, disabled: 0 } }),
 		action(selections) {
 			this.dialog.hide();
-			if (selections && selections.length) {
+			if (selections?.length) {
 				call(frm, "add_items", { item_codes: selections, ...flags }).then(() => show_suggestions(frm, false));
 			}
 		},
@@ -109,7 +136,7 @@ function add_from_catalogue(frm, flags) {
  */
 function add_package(frm) {
 	frappe.prompt(
-		{ fieldname: "package", fieldtype: "Link", options: "Scope Package", label: __("Package"), reqd: 1 },
+		[{ fieldname: "package", fieldtype: "Link", options: "Scope Package", label: __("Package"), reqd: 1 }],
 		({ package: pkg }) => call(frm, "add_package", { package: pkg }).then(() => show_suggestions(frm, false)),
 		__("Add Package")
 	);
@@ -133,7 +160,7 @@ function show_suggestions(frm, always) {
 	frappe.call({
 		method: "scope_of_work.api.suggestions",
 		args: { name: frm.doc.name },
-		callback: ({ message }) => {
+		callback: (/** @type {FrappeCallResult<Suggestion[] | null>} */ { message }) => {
 			const found = message || [];
 			if (!found.length) {
 				if (always) frappe.msgprint(__("No suggestions: nothing on this scope is often taken with an item missing from it."));
@@ -165,7 +192,9 @@ function show_suggestions(frm, always) {
 				],
 				primary_action_label: __("Add as Recommendations"),
 				primary_action({ picked }) {
-					const codes = (picked || []).filter((r) => r.add).map((r) => r.item_code);
+					const codes = rows_of(picked)
+						.filter((r) => r.add)
+						.map((r) => r.item_code);
 					dialog.hide();
 					if (codes.length) call(frm, "add_items", { item_codes: codes, recommended: 1 });
 				},
@@ -221,7 +250,7 @@ function file_to_nextcloud(frm) {
 		args: { name: frm.doc.name },
 		freeze: true,
 		freeze_message: __("Filing to Nextcloud…"),
-		callback: ({ message }) => {
+		callback: (/** @type {FrappeCallResult<Filed>} */ { message }) => {
 			frm.reload_doc();
 			const attached = message.attached.length ? __("attached to card {0}: {1}", [message.card, message.attached.join(", ")]) : __("no new Deck attachments");
 			frappe.msgprint(__("Filed {0} file(s) in {1}; {2}.", [message.files.length, message.folder, attached]));
@@ -238,7 +267,7 @@ function share(frm) {
 		frappe.call({
 			method: "scope_of_work.api.share_with_client",
 			args: { name: frm.doc.name },
-			callback: ({ message }) => {
+			callback: (/** @type {FrappeCallResult<string>} */ { message }) => {
 				frm.reload_doc();
 				frappe.msgprint({
 					title: __("Client page"),
@@ -259,7 +288,7 @@ function share(frm) {
  */
 function make_subscription(frm) {
 	frappe.prompt(
-		{ fieldname: "start_date", fieldtype: "Date", label: __("Billing starts"), reqd: 1, default: frappe.datetime.get_today() },
+		[{ fieldname: "start_date", fieldtype: "Date", label: __("Billing starts"), reqd: 1, default: frappe.datetime.get_today() }],
 		({ start_date }) => call(frm, "make_subscription", { start_date }),
 		__("Make Subscription"),
 		__("Make (invoices stay drafts)")
@@ -278,7 +307,7 @@ function make_drafts(frm) {
 				method: "scope_of_work.api.make_drafts",
 				args: { name: frm.doc.name },
 				freeze: true,
-				callback: ({ message }) => {
+				callback: (/** @type {FrappeCallResult<{ quotation?: string | null, contract?: string | null }>} */ { message }) => {
 					frm.reload_doc();
 					const made = [message.quotation, message.contract].filter(Boolean).join(", ");
 					frappe.show_alert({ message: __("Drafts made: {0}", [made]), indicator: "green" });
@@ -302,7 +331,7 @@ function draw_preview(frm) {
 		method: "scope_of_work.api.preview",
 		args: { name: frm.doc.name },
 		error_handlers: { ValidationError: () => wrapper.empty() },
-		callback: ({ message }) => {
+		callback: (/** @type {FrappeCallResult<string>} */ { message }) => {
 			const box = $('<div style="overflow:auto;max-height:80vh;border-radius:8px"></div>');
 			box.html(message);
 			box.find("svg").css({ maxWidth: "none" });

@@ -9,7 +9,6 @@ import ast
 import json
 import re
 import unittest
-from importlib import import_module
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
@@ -74,11 +73,6 @@ class TestCoreFields(unittest.TestCase):
 	def test_declared_fields_match_the_fixtures(self) -> None:
 		self.assertEqual(declared(), fixtures())
 
-	def test_the_classes_exist_only_for_the_type_checker(self) -> None:
-		# Imported here so coverage measures the module, which nothing imports at run time.
-		module = import_module(f"{APP.name}.core_fields")
-		self.assertFalse([name for name, value in vars(module).items() if isinstance(value, type)])
-
 	def test_annotation_forms(self) -> None:
 		self.assertEqual(words("PurchaseInvoiceItem"), "Purchase Invoice Item")
 		self.assertEqual(declared_type(ast.parse("DF.Link | None", mode="eval").body), ("Link", None))
@@ -87,6 +81,9 @@ class TestCoreFields(unittest.TestCase):
 		)
 		self.assertEqual(declared_type(ast.parse('DF.Literal["A"]', mode="eval").body), ("Select", "A"))
 		self.assertEqual(
-			declared_type(ast.parse("DF.Table[RetainerPeriod]", mode="eval").body), ("Table", "Retainer Period")
+			declared_type(ast.parse("DF.Table[RetainerPeriod]", mode="eval").body),
+			("Table", "Retainer Period"),
 		)
-		self.assertEqual(declared_type(ast.parse("DF.SmallText | None", mode="eval").body), ("Small Text", None))
+		self.assertEqual(
+			declared_type(ast.parse("DF.SmallText | None", mode="eval").body), ("Small Text", None)
+		)

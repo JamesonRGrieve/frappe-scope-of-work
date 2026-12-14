@@ -73,6 +73,11 @@
 		if (tbs) text += ` (plus ${tbs} item${tbs > 1 ? "s" : ""} still to be priced)`;
 		document.getElementById("sow-total").textContent = text;
 	};
+	// The list leaves room for the sticky Total bar, whatever its height on this screen (scope.html, --sow-bar-h).
+	const bar = form.querySelector(".bar");
+	const fitBar = () => document.documentElement.style.setProperty("--sow-bar-h", `${bar.offsetHeight}px`);
+	if (window.ResizeObserver) new ResizeObserver(fitBar).observe(bar);
+	fitBar();
 	form.addEventListener("change", (event) => {
 		const el = event.target;
 		if (el.checked) tick(el.value);

@@ -102,6 +102,37 @@ class Endpoints(ScopeTestCase):
 		frappe.get_doc("Scope of Work Revision", stored[0].name).save()  # and saved again unchanged
 		self.assertEqual(scope.revision_state(doc)[:2], (2, True), "the scope has changed since it was sent")
 
+	def test_the_revision_form_shows_the_items_as_a_table(self):
+		from scope_of_work.scope_of_work.doctype.scope_of_work_revision.scope_of_work_revision import items_table
+
+		doc = self.sent_scope()
+		name = frappe.get_all("Scope of Work Revision", filters={"scope": doc.name}, pluck="name")[0]
+		revision = frappe.get_doc("Scope of Work Revision", name)
+		revision.run_method("onload")
+		table = revision.get_onload().items_table
+		self.assertIn("<th>Built on</th>", table)
+		self.assertIn(f"{doc.currency} 5,000.00", table, "the store as it was sent, before its price changed")
+		self.assertNotIn('"id"', table, "no raw JSON")
+
+		def row(**values: Any) -> dict[str, Any]:
+			return {"id": "W1", "name": "Site <b>", "rate": 0, **values}
+
+		rows = [
+			row(is_choice_group=1),
+			row(withdrawn=1, later=1),
+			row(later=1),
+			row(opted_in=1, requires="F1", any_of="I1, I2"),
+			row(rate=2500, charge="One-time"),
+		]
+		cells = items_table(json.dumps(rows), "CAD")
+		self.assertIn("Site &lt;b&gt;", cells, "values are escaped")
+		self.assertNotIn("<b>", cells)
+		for text in ("choose one", "withdrawn", "later", "opted in", "F1, one of I1, I2", "CAD 2,500.00", "TBS"):
+			self.assertIn(text, cells)
+		self.assertEqual(cells.count("<td>withdrawn</td>"), 1, "withdrawn wins over later")
+		for snapshot in ("not json", json.dumps({"items": []}), json.dumps(["W1"])):
+			self.assertIn("cannot be shown as a table", items_table(snapshot, "CAD"))
+
 	def test_a_snapshot_that_is_not_a_list_of_rows_is_refused(self):
 		doc = self.sent_scope()
 		for snapshot in (

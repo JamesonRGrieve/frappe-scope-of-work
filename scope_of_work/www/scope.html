@@ -9,7 +9,9 @@
 .sow-page .sub { color: #5a6570; margin-bottom: 16px; }
 .sow-page .drawing { overflow: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border-radius: 10px;
 	margin: 16px 0 24px; max-height: 70vh; }
-.sow-page .drawing svg { max-width: none !important; height: auto; display: block; }
+/* The drawing fits the page's width (it has a viewBox), never smaller than a readable 960; a wider tree scrolls. */
+.sow-page .drawing svg { width: 100% !important; min-width: 960px; max-width: none !important; height: auto;
+	display: block; }
 /* A phone gets the drawing's tiers as a stacked list: the drawing is at least 1020 wide. */
 .sow-page .tiers { display: none; background: #11161c; color: #e8edf2; border-radius: 10px; padding: 14px 12px;
 	margin: 16px 0 24px; }
@@ -24,12 +26,14 @@
 @media (max-width: 640px) { .sow-page .drawing { display: none; } .sow-page .tiers { display: block; } }
 .sow-page .branch { margin-top: 22px; font-weight: 600; font-size: 17px; border-bottom: 3px solid; padding-bottom: 4px; }
 .sow-page .item { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; padding: 10px 4px; border-bottom: 1px solid #e3e7eb;
-	scroll-margin-top: 16px; scroll-margin-bottom: 96px; }
-/* The sticky Total bar sits over the bottom of the screen: rows scrolled to (a #W4 link, a focused tick box)
-   stop above it, and the form ends with room for it so the last row is never under it. */
-.sow-page form { padding-bottom: 8px; }
+	scroll-margin-top: 16px; scroll-margin-bottom: calc(var(--sow-bar-h, 96px) + 16px); }
+/* The sticky Total bar sits over the bottom of the screen. client_page.js measures it into --sow-bar-h (it wraps
+   to two lines on a phone): the list ends with that much room, and rows scrolled to (a #W4 link, a focused tick
+   box) stop above it. */
+.sow-page .sow-list { padding-bottom: var(--sow-bar-h, 96px); }
 .sow-page .item.later { color: #7a8590; }
-.sow-page .item input { width: 18px; height: 18px; margin-top: 3px; scroll-margin-bottom: 96px; }
+.sow-page .item input { width: 18px; height: 18px; margin-top: 3px;
+	scroll-margin-bottom: calc(var(--sow-bar-h, 96px) + 16px); }
 .sow-page .name { font-weight: 600; }
 .sow-page .meta { color: #5a6570; font-size: 13px; margin-top: 2px; }
 .sow-page .pill { display: inline-block; border: 1.5px solid #8a96a3; border-radius: 4px; padding: 0 6px; font-size: 12px; margin-right: 6px; }
@@ -77,6 +81,7 @@
 	{% endfor %}
 	</div>
 	<form id="sow-form">
+	<div class="sow-list">
 	{% set ns = namespace(branch="") %}
 	{% for it in items %}
 		{% if it.branch != ns.branch and not it.choice_of %}
@@ -119,6 +124,7 @@
 		</div>
 		{% endif %}
 	{% endfor %}
+	</div>
 	<div class="bar">
 		<div class="total" id="sow-total"></div>
 		{% if not locked %}<button type="submit" class="btn btn-primary">Save my choices</button>{% endif %}

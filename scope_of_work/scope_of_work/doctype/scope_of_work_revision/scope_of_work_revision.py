@@ -4,6 +4,7 @@ import json
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import escape_html
 
 from scope_of_work import revisions
 
@@ -11,6 +12,44 @@ from scope_of_work import revisions
 class ScopeofWorkRevision(Document):
 	def validate(self) -> None:
 		check_snapshot(self.snapshot)
+
+	def onload(self) -> None:
+		# The form shows the snapshot as a table (scope_of_work_revision.js); the JSON stays in a collapsed section.
+		currency = frappe.db.get_value("Scope of Work", self.scope, "currency") or ""
+		self.set_onload("items_table", items_table(self.snapshot, currency))
+
+
+HEADINGS = ("ID", "Item", "Built on", "Price", "Charged", "Needs", "State")
+STATES = (("withdrawn", "withdrawn"), ("later", "later"), ("opted_in", "opted in"))  # the first that holds is shown
+
+
+def items_table(snapshot: str | None, currency: str) -> str:
+	"""The rows as sent, as a read-only HTML table for staff. Every value is escaped; a snapshot that is not a list
+	of rows (refused on save, but read defensively) shows a line saying so instead."""
+	try:
+		rows = json.loads(snapshot or "")
+	except ValueError:
+		rows = None
+	if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+		return f"<p>{escape_html(_('This snapshot cannot be shown as a table.'))}</p>"
+	body = []
+	for row in rows:
+		needs = ", ".join(p for p in (row.get("requires"), row.get("any_of") and f"one of {row['any_of']}") if p)
+		if row.get("is_choice_group"):
+			price, state = "", _("choose one")
+		else:
+			price = revisions.money(float(row.get("rate") or 0), currency)
+			state = next((_(label) for key, label in STATES if row.get(key)), "")
+		cells = (row.get("id"), row.get("name"), row.get("stack"), price, row.get("charge"), needs, state)
+		body.append("<tr>" + "".join(f"<td>{escape_html(str(c or ''))}</td>" for c in cells) + "</tr>")
+	head = "".join(f"<th>{escape_html(_(h))}</th>" for h in HEADINGS)
+	return (
+		'<table class="table table-bordered table-sm"><thead><tr>'
+		+ head
+		+ "</tr></thead><tbody>"
+		+ "".join(body)
+		+ "</tbody></table>"
+	)
 
 
 def check_snapshot(snapshot: str | None) -> None:

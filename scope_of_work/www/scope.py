@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import frappe
-from frappe.utils import fmt_money
 from markupsafe import Markup
 
 from scope_of_work import scope as sow
@@ -80,7 +79,8 @@ def get_context(context):
 				"recommended": e.recommended,
 				"reason": e.reason,
 				"rate": float(e.rate or 0),
-				"price": fmt_money(float(e.rate), currency=currency) if e.rate else "TBS",
+				# One money format everywhere the client reads one: the document's, which the page's total also uses.
+				"price": t.money(e.rate, currency),
 				"charge": e.charge,
 				"delivers": e.delivers,
 				"acceptance": e.acceptance,

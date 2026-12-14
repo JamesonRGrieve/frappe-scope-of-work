@@ -338,6 +338,7 @@ class ClientPagePaths(ScopeTestCase):
 		self.assertEqual(items["F1"]["meta"], "Required · needs H1")
 		self.assertEqual(items["H1"]["meta"], "Required")
 		self.assertEqual(items["I1"]["price"], "TBS")
+		self.assertEqual(items["F1"]["price"], f"{doc.currency} 6,000.00", "the document's format, as in the total")
 		# A phone's stacked tiers: the root group lists its options, the later item is marked.
 		boxes = {b["id"]: b for tier in context["tiers"] for b in tier["boxes"]}
 		self.assertEqual(context["tiers"][0]["label"], "TIER 0: ROOT")

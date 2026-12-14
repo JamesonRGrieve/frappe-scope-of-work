@@ -8,8 +8,10 @@
   "scope",
   "revision",
   "sent_on",
-  "snapshot",
-  "document"
+  "items_as_sent",
+  "document",
+  "section_data",
+  "snapshot"
  ],
  "fields": [
   {
@@ -38,22 +40,34 @@
    "read_only": 1
   },
   {
-   "fieldname": "snapshot",
-   "fieldtype": "Code",
-   "label": "Items as sent",
-   "options": "JSON",
-   "read_only": 1
+   "fieldname": "items_as_sent",
+   "fieldtype": "HTML",
+   "label": "Items as sent"
   },
   {
    "fieldname": "document",
    "fieldtype": "Long Text",
    "label": "Document as sent",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_data",
+   "fieldtype": "Section Break",
+   "label": "Snapshot data",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "snapshot",
+   "fieldtype": "Code",
+   "label": "Items as sent (data)",
+   "options": "JSON",
+   "read_only": 1,
+   "description": "What the next revision compares against. The table above shows the same rows."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-24 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Scope of Work",
  "name": "Scope of Work Revision",

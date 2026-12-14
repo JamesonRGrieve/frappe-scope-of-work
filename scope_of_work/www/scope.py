@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
-import frappe
-from frappe.model.document import Document
 from markupsafe import Markup
 
+import frappe
+from frappe.model.document import Document
 from scope_of_work import scope as sow
 from scope_of_work import tree as t
 

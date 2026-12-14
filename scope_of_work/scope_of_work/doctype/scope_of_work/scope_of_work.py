@@ -17,7 +17,6 @@ class ScopeofWork(Document):
 
 	if TYPE_CHECKING:
 		from frappe.types import DF
-
 		from scope_of_work.scope_of_work.doctype.scope_of_work_item.scope_of_work_item import ScopeofWorkItem
 		from scope_of_work.scope_of_work.doctype.scope_of_work_provision.scope_of_work_provision import (
 			ScopeofWorkProvision,

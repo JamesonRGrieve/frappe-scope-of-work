@@ -10,7 +10,6 @@ class ScopePackage(Document):
 
 	if TYPE_CHECKING:
 		from frappe.types import DF
-
 		from scope_of_work.scope_of_work.doctype.scope_package_item.scope_package_item import ScopePackageItem
 
 		description: DF.SmallText

@@ -76,14 +76,10 @@ class TestCoreFields(unittest.TestCase):
 	def test_annotation_forms(self) -> None:
 		self.assertEqual(words("PurchaseInvoiceItem"), "Purchase Invoice Item")
 		self.assertEqual(declared_type(ast.parse("DF.Link | None", mode="eval").body), ("Link", None))
-		self.assertEqual(
-			declared_type(ast.parse('DF.Literal["", "A", "B"]', mode="eval").body), ("Select", "\nA\nB")
-		)
+		self.assertEqual(declared_type(ast.parse('DF.Literal["", "A", "B"]', mode="eval").body), ("Select", "\nA\nB"))
 		self.assertEqual(declared_type(ast.parse('DF.Literal["A"]', mode="eval").body), ("Select", "A"))
 		self.assertEqual(
 			declared_type(ast.parse("DF.Table[RetainerPeriod]", mode="eval").body),
 			("Table", "Retainer Period"),
 		)
-		self.assertEqual(
-			declared_type(ast.parse("DF.SmallText | None", mode="eval").body), ("Small Text", None)
-		)
+		self.assertEqual(declared_type(ast.parse("DF.SmallText | None", mode="eval").body), ("Small Text", None))

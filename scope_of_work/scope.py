@@ -12,7 +12,6 @@ from typing import Any
 import frappe
 from frappe import _
 from frappe.utils import flt, formatdate, md_to_html, now_datetime
-
 from scope_of_work import revisions
 from scope_of_work import tree as t
 

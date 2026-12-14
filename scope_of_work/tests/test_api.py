@@ -9,7 +9,6 @@ import json
 from typing import Any
 
 import frappe
-
 from scope_of_work import api, scope
 from scope_of_work.tests.test_scope import (
 	CUSTOMER,

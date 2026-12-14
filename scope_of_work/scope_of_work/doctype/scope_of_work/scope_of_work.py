@@ -4,7 +4,6 @@ from __future__ import annotations
 import frappe
 from frappe import _
 from frappe.model.document import Document
-
 from scope_of_work import scope
 
 DEFAULTS = ("signatory", "tax_note", "provides_general", "exclusions", "assumptions", "changes")

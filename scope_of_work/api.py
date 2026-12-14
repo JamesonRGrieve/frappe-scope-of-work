@@ -10,7 +10,6 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
-
 from scope_of_work import scope
 from scope_of_work import tree as t
 

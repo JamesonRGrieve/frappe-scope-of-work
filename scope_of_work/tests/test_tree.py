@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import unittest
 import xml.etree.ElementTree as ET
-from typing import Any
 from decimal import Decimal
+from typing import Any
 
 from scope_of_work import tree as t
 

@@ -5,7 +5,6 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import escape_html
-
 from scope_of_work import revisions
 
 

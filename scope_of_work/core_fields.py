@@ -9,7 +9,6 @@ if TYPE_CHECKING:
 	from erpnext.setup.doctype.item_group.item_group import ItemGroup
 	from erpnext.stock.doctype.item.item import Item
 	from frappe.types import DF
-
 	from scope_of_work.scope_of_work.doctype.scope_item_requirement.scope_item_requirement import (
 		ScopeItemRequirement,
 	)

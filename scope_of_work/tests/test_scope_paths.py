@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from typing import Any
 
 import frappe
-
 from scope_of_work import filing, importer, scope
 from scope_of_work.tests.test_scope import (
 	ANALYTICS,

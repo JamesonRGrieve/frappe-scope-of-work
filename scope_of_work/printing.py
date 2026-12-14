@@ -9,7 +9,6 @@ import re
 import frappe
 from frappe.model.document import Document
 from frappe.utils import md_to_html
-
 from scope_of_work import scope
 from scope_of_work import tree as t
 

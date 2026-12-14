@@ -14,7 +14,6 @@ from urllib.parse import parse_qsl, urlsplit
 import frappe
 from frappe.utils import set_request
 from frappe.website.serve import get_response
-
 from scope_of_work import scope
 from scope_of_work.tests.test_scope import LATER, OWN, STORE, ScopeTestCase
 

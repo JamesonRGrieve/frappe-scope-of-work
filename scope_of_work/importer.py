@@ -35,7 +35,6 @@ from typing import Any
 
 import frappe
 from frappe import _
-
 from scope_of_work import tree as t
 
 

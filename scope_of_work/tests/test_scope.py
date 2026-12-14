@@ -11,7 +11,6 @@ from typing import Any
 
 import frappe
 from erpnext.tests.utils import ERPNextTestSuite
-
 from scope_of_work import scope
 
 COMPANY = "_Test Company"

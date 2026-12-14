@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import frappe
-
 from scope_of_work import scope
 from scope_of_work.tests.test_scope import SITE, ScopeTestCase
 

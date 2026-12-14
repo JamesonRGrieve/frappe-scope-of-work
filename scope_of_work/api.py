@@ -4,23 +4,25 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import frappe
 from frappe import _
+from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 
 from scope_of_work import scope
 from scope_of_work import tree as t
 
 
-def _scope(name: str, write: bool = True):
+def _scope(name: str, write: bool = True) -> Document:
 	doc = frappe.get_doc("Scope of Work", name)
 	doc.check_permission("write" if write else "read")
 	return doc
 
 
 @frappe.whitelist()
-def add_items(name: str, item_codes: str | list, requested: int = 0, recommended: int = 0) -> list[str]:
+def add_items(name: str, item_codes: str | list[str], requested: int = 0, recommended: int = 0) -> list[str]:
 	codes = json.loads(item_codes) if isinstance(item_codes, str) else item_codes
 	doc = _scope(name)
 	added = scope.add_items(doc, codes, requested=bool(int(requested)), recommended=bool(int(recommended)))
@@ -84,7 +86,7 @@ def make_drafts(name: str) -> dict[str, str | None]:
 
 
 @frappe.whitelist(methods=["POST"])
-def import_scope(data: str | dict) -> str:
+def import_scope(data: str | dict[str, Any]) -> str:
 	"""Import a scope from one JSON document (shape in importer.py). Needs Item and Item Group create rights for
 	new catalogue items, and Scope of Work create rights."""
 	from scope_of_work import importer
@@ -125,7 +127,7 @@ def make_subscription(name: str, start_date: str | None = None) -> str:
 
 
 @frappe.whitelist()
-def file_to_nextcloud(name: str) -> dict:
+def file_to_nextcloud(name: str) -> dict[str, Any]:
 	from scope_of_work import filing
 
 	return filing.file_scope(_scope(name))

@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 
 import frappe
+from frappe.model.document import Document
 from frappe.utils import md_to_html
 
 from scope_of_work import scope
@@ -32,7 +33,7 @@ STYLE = """
 """
 
 
-def html(doc) -> str:
+def html(doc: Document) -> str:
 	tree = scope.build(doc)
 	drawing = t.svg(tree)
 	drawing = re.sub(r'(<svg[^>]*?) width="\d+" height="\d+"', r"\1", drawing, count=1)
@@ -47,7 +48,7 @@ def scope_html(name: str) -> str:
 	return html(doc)
 
 
-def pdf(doc) -> bytes:
+def pdf(doc: Document) -> bytes:
 	from frappe.utils.pdf import get_pdf
 
 	return get_pdf(

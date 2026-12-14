@@ -10,6 +10,21 @@ from scope_of_work import revisions
 
 
 class ScopeofWorkRevision(Document):
+	# begin: auto-generated types
+	# This code is auto-generated. Do not modify anything in this block.
+
+	from typing import TYPE_CHECKING
+
+	if TYPE_CHECKING:
+		from frappe.types import DF
+
+		document: DF.LongText | None
+		revision: DF.Int
+		scope: DF.Link
+		sent_on: DF.Datetime | None
+		snapshot: DF.Code | None
+	# end: auto-generated types
+
 	def validate(self) -> None:
 		check_snapshot(self.snapshot)
 

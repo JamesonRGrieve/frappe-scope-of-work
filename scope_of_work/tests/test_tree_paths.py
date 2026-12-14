@@ -6,13 +6,14 @@ from __future__ import annotations
 
 import unittest
 import xml.etree.ElementTree as ET
+from typing import Any
 from decimal import Decimal
 
 from scope_of_work import tree as t
 from scope_of_work.tests.test_tree import BRANCHES, entries, find, scope
 
 
-def broken(items: list[t.Entry], **values) -> list[str]:
+def broken(items: list[t.Entry], **values: Any) -> list[str]:
 	try:
 		t.Tree(scope(items, **values))
 	except t.TreeError as error:
@@ -20,7 +21,7 @@ def broken(items: list[t.Entry], **values) -> list[str]:
 	raise AssertionError("the tree built")
 
 
-def minimal(**values) -> list[t.Entry]:
+def minimal(**values: Any) -> list[t.Entry]:
 	"""One root and one item in another branch."""
 	return [
 		t.Entry("F1", "Root", "F", stack="ERPNext", **values),
@@ -29,28 +30,28 @@ def minimal(**values) -> list[t.Entry]:
 
 
 class Refusals(unittest.TestCase):
-	def test_an_item_in_a_branch_without_a_letter(self):
+	def test_an_item_in_a_branch_without_a_letter(self) -> None:
 		items = minimal()
 		items[1].branch = "Q"
 		self.assertIn("W1 is in branch 'Q', which has no letter and colour", broken(items))
 
-	def test_an_option_of_something_that_is_not_a_group(self):
+	def test_an_option_of_something_that_is_not_a_group(self) -> None:
 		items = minimal() + [t.Entry("W2", "Option", "W", choice_of="F1", stack="ERPNext")]
 		self.assertIn("W2 is an option of F1, which is not a choice group", broken(items))
 		items[-1].choice_of = "Z9"
 		self.assertIn("W2 is an option of Z9, which is not a choice group", broken(items))
 
-	def test_an_option_with_prerequisites_of_its_own(self):
+	def test_an_option_with_prerequisites_of_its_own(self) -> None:
 		items = entries()
 		find(items, "H1b").requires = ["F1"]
 		self.assertIn("H1b is an option; its prerequisites belong on the group H1", broken(items))
 
-	def test_a_later_choice_group(self):
+	def test_a_later_choice_group(self) -> None:
 		items = entries()
 		find(items, "H1").later = True
 		self.assertIn("H1 is a choice group and cannot be a later item", broken(items))
 
-	def test_a_later_item_cannot_be_priced_or_opted_into(self):
+	def test_a_later_item_cannot_be_priced_or_opted_into(self) -> None:
 		items = entries()
 		find(items, "X1").rate = Decimal("10")
 		self.assertIn("X1 is a later item and cannot be priced or opted into", broken(items))
@@ -58,7 +59,7 @@ class Refusals(unittest.TestCase):
 		find(items, "X1").opted_in = True
 		self.assertIn("X1 is a later item and cannot be priced or opted into", broken(items))
 
-	def test_one_default_and_one_opted_in_option_per_group(self):
+	def test_one_default_and_one_opted_in_option_per_group(self) -> None:
 		items = entries()
 		find(items, "H1b").default_option = True
 		self.assertIn("choice group H1 has more than one default option: H1a, H1b", broken(items))
@@ -66,7 +67,7 @@ class Refusals(unittest.TestCase):
 		find(items, "H1a").opted_in = find(items, "H1b").opted_in = True
 		self.assertIn("choice group H1 has more than one option opted in: H1a, H1b", broken(items))
 
-	def test_option_letters_run_out(self):
+	def test_option_letters_run_out(self) -> None:
 		used = {"H1"} | {f"H1{c}" for c in "abcdefghijklmnopqrstuvwxyz"}
 		with self.assertRaises(t.TreeError) as caught:
 			t.next_id(used, "", option_of="H1")
@@ -84,7 +85,7 @@ class Taking(unittest.TestCase):
 			t.Entry("W1", "Newsletter", "W", requires=["G1"], stack="Listmonk"),
 		]
 
-	def test_an_optional_group_is_taken_through_an_option(self):
+	def test_an_optional_group_is_taken_through_an_option(self) -> None:
 		items = self.optional_group()
 		find(items, "W1").opted_in = True
 		self.assertIn("W1 is opted in but needs G1, which is not opted in or delivered", broken(items))
@@ -94,14 +95,14 @@ class Taking(unittest.TestCase):
 		self.assertTrue(tree.counted(find(items, "G1a")))
 		self.assertFalse(tree.counted(find(items, "G1b")), "an option opted in beats the default")
 
-	def test_a_delivered_group_is_taken(self):
+	def test_a_delivered_group_is_taken(self) -> None:
 		items = self.optional_group()
 		find(items, "G1").delivered = True
 		find(items, "W1").opted_in = True
 		tree = t.Tree(scope(items))
 		self.assertTrue(tree.taken("G1"))
 
-	def test_the_default_counts_only_for_a_required_or_opted_in_group(self):
+	def test_the_default_counts_only_for_a_required_or_opted_in_group(self) -> None:
 		items = self.optional_group()
 		tree = t.Tree(scope(items))
 		self.assertFalse(tree.counted(find(items, "G1b")))
@@ -111,20 +112,20 @@ class Taking(unittest.TestCase):
 		tree = t.Tree(scope(items))
 		self.assertTrue(tree.counted(find(items, "G1b")))
 
-	def test_a_required_group_whose_own_prerequisite_is_not_taken_is_not_a_problem(self):
+	def test_a_required_group_whose_own_prerequisite_is_not_taken_is_not_a_problem(self) -> None:
 		items = self.optional_group()
 		find(items, "F1").required = False
 		find(items, "G1").required = True
 		tree = t.Tree(scope(items))
 		self.assertTrue(tree.taken("G1"))
 
-	def test_a_delivered_group_is_not_undecided(self):
+	def test_a_delivered_group_is_not_undecided(self) -> None:
 		items = entries()
 		find(items, "H1a").default_option = False
 		find(items, "H1").delivered = True
 		self.assertEqual(t.undecided_groups(t.Tree(scope(items))), [])
 
-	def test_priced_and_later(self):
+	def test_priced_and_later(self) -> None:
 		tree = t.Tree(scope())
 		self.assertEqual([e.id for e in tree.later()], ["X1"])
 		self.assertNotIn("X1", [e.id for e in tree.priced()])
@@ -132,7 +133,7 @@ class Taking(unittest.TestCase):
 
 
 class EmptyTree(unittest.TestCase):
-	def test_an_empty_scope_still_draws_and_writes(self):
+	def test_an_empty_scope_still_draws_and_writes(self) -> None:
 		tree = t.Tree(scope([]))
 		self.assertEqual(tree.row, {})
 		ET.fromstring(t.svg(tree))
@@ -142,7 +143,7 @@ class EmptyTree(unittest.TestCase):
 
 
 class Drawing(unittest.TestCase):
-	def test_every_kind_of_box(self):
+	def test_every_kind_of_box(self) -> None:
 		items = entries()
 		find(items, "H1").required = False
 		find(items, "F1").required = False
@@ -160,12 +161,12 @@ class Drawing(unittest.TestCase):
 		self.assertIn(">opt-in</text>", drawing)
 		self.assertNotIn("Unused (Q)", drawing, "a branch with no items has no legend entry")
 
-	def test_a_required_box(self):
+	def test_a_required_box(self) -> None:
 		self.assertIn(">required</text>", t.svg(t.Tree(scope())))
 
 
 class Tiers(unittest.TestCase):
-	def test_the_drawings_columns_as_a_list(self):
+	def test_the_drawings_columns_as_a_list(self) -> None:
 		tree = t.Tree(scope())
 		listed = t.tiers(tree)
 		self.assertEqual([label for label, _boxes in listed][:2], ["TIER 0: ROOT", "TIER 1"])
@@ -178,7 +179,7 @@ class Tiers(unittest.TestCase):
 
 
 class Document(unittest.TestCase):
-	def test_intro_payment_terms_changes_and_general_provides(self):
+	def test_intro_payment_terms_changes_and_general_provides(self) -> None:
 		document = t.markdown(
 			t.Tree(
 				scope(
@@ -197,7 +198,7 @@ class Document(unittest.TestCase):
 		self.assertNotIn("| Item | The client provides |", document)
 		self.assertNotIn("Payment terms.", document.split("Open Points")[1])
 
-	def test_optional_group_notes_and_delivered_marks(self):
+	def test_optional_group_notes_and_delivered_marks(self) -> None:
 		items = entries()
 		h1 = find(items, "H1")
 		h1.required, h1.note = False, "Pick where it runs."
@@ -216,7 +217,7 @@ class Document(unittest.TestCase):
 		self.assertIn("◉ H1b Hosted", document)
 		self.assertNotIn("**Required:**", document)
 
-	def test_requests_already_covered_need_nothing_more(self):
+	def test_requests_already_covered_need_nothing_more(self) -> None:
 		items = entries()
 		find(items, "W1").requested = True
 		find(items, "H1a").recommended = True
@@ -226,12 +227,12 @@ class Document(unittest.TestCase):
 		self.assertNotIn("Your requests also need", document)
 		self.assertIn("◯ H1a Own server  [requested]  [recommended]", document)
 
-	def test_an_item_with_both_requirements_and_alternatives(self):
+	def test_an_item_with_both_requirements_and_alternatives(self) -> None:
 		items = entries() + [t.Entry("W4", "Loyalty", "W", requires=["W1"], any_of=["I1", "W2"], stack="ERPNext")]
 		document = t.markdown(t.Tree(scope(items)))
 		self.assertIn("W4 Loyalty   (and one of I1 or W2)", document)
 
-	def test_a_branch_of_only_later_items_has_no_delivers_heading(self):
+	def test_a_branch_of_only_later_items_has_no_delivers_heading(self) -> None:
 		items = entries() + [t.Entry("X2", "Robots", "H", requires=["F1"], later=True, stack="ROS")]
 		items = [e for e in items if e.branch != "H" or e.id == "X2"]
 		for e in items:
@@ -240,7 +241,7 @@ class Document(unittest.TestCase):
 		self.assertNotIn("### Hosting branch", document)
 		self.assertIn("| X2 | Robots | ROS | F1 |", document)
 
-	def test_every_item_priced_or_none(self):
+	def test_every_item_priced_or_none(self) -> None:
 		items = [t.Entry("F1", "Root", "F", stack="ERPNext")]
 		self.assertIn("1. Price of each item.", t.markdown(t.Tree(scope(items))))
 		items = [t.Entry("F1", "Root", "F", stack="ERPNext", rate=Decimal("5"))]

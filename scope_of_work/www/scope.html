@@ -10,8 +10,8 @@
 .sow-page .drawing { overflow: auto; -webkit-overflow-scrolling: touch; max-width: 100%; border-radius: 10px;
 	margin: 16px 0 24px; max-height: 70vh; }
 /* The drawing fits the page's width (it has a viewBox), never smaller than a readable 960; a wider tree scrolls. */
-.sow-page .drawing svg { width: 100% !important; min-width: 960px; max-width: none !important; height: auto;
-	display: block; }
+/* The id and attribute selectors outrank the site theme's generic svg rules without !important. */
+#sow-page .drawing > svg[viewBox] { width: 100%; min-width: 960px; max-width: none; height: auto; display: block; }
 /* A phone gets the drawing's tiers as a stacked list: the drawing is at least 1020 wide. */
 .sow-page .tiers { display: none; background: #11161c; color: #e8edf2; border-radius: 10px; padding: 14px 12px;
 	margin: 16px 0 24px; }
@@ -50,7 +50,7 @@
 .sow-page .msg.err { color: #b3261e; }
 @media (max-width: 600px) { .sow-page .item { grid-template-columns: 30px 1fr; } .sow-page .price { grid-column: 2; text-align: left; } }
 </style>
-<div class="sow-page">
+<div class="sow-page" id="sow-page">
 {% if missing %}
 	<h1>Scope of work</h1>
 	<p>This link is not valid any more. Please ask us for a new one.</p>

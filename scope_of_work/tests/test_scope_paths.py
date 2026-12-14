@@ -47,7 +47,7 @@ def settings(**values: Any) -> None:
 
 
 class Install(ScopeTestCase):
-	def test_every_field_carries_the_module(self):
+	def test_every_field_carries_the_module(self) -> None:
 		names = [f["fieldname"] for f in ITEM_FIELDS + ITEM_GROUP_FIELDS]
 		modules = frappe.get_all(
 			"Custom Field", filters={"fieldname": ["in", names]}, fields=["fieldname", "module"], limit_page_length=0
@@ -57,24 +57,24 @@ class Install(ScopeTestCase):
 
 
 class CataloguePaths(ScopeTestCase):
-	def test_a_group_without_a_branch_letter_is_refused(self):
+	def test_a_group_without_a_branch_letter_is_refused(self) -> None:
 		ensure("Item Group", LETTERLESS, {"item_group_name": LETTERLESS, "parent_item_group": ROOT_GROUP})
 		frappe.db.set_value("Item Group", LETTERLESS, "scope_branch_letter", "X")
 		with self.assertRaises(frappe.ValidationError):
 			scope.branch_of(LETTERLESS)
 
-	def test_asking_for_an_option_brings_its_group(self):
+	def test_asking_for_an_option_brings_its_group(self) -> None:
 		doc = self.new_scope()
 		self.assertEqual(scope.add_items(doc, [HOSTED]), ["H1", "H1a", "H1b"])
 		self.assertEqual(self.rows(doc)[HOSTED].rate, 150)
 
-	def test_no_price_list_means_no_prices(self):
+	def test_no_price_list_means_no_prices(self) -> None:
 		doc = self.new_scope()
 		doc.price_list = None
 		scope.add_items(doc, [SITE])
 		self.assertEqual({row.rate for row in doc.items}, {0})
 
-	def test_refresh_skips_groups_later_and_withdrawn_rows(self):
+	def test_refresh_skips_groups_later_and_withdrawn_rows(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE, LATER])
 		rows = self.rows(doc)
@@ -82,7 +82,7 @@ class CataloguePaths(ScopeTestCase):
 		rows[SITE].rate = 1
 		self.assertEqual(scope.refresh_rates(doc), 0)
 
-	def test_stack_rules_skip_rows_with_no_catalogue_item(self):
+	def test_stack_rules_skip_rows_with_no_catalogue_item(self) -> None:
 		# A namespace, not frappe._dict: a dict's `items` is its method.
 		doc = SimpleNamespace(
 			items=[
@@ -93,7 +93,7 @@ class CataloguePaths(ScopeTestCase):
 		)
 		self.assertEqual(scope.apply_stack_rules(doc), [])
 
-	def test_suggestions_skip_items_out_of_the_catalogue_and_repeat_reasons_once(self):
+	def test_suggestions_skip_items_out_of_the_catalogue_and_repeat_reasons_once(self) -> None:
 		catalogue(
 			SHOP,
 			GROUPS["W"],
@@ -117,7 +117,7 @@ class CataloguePaths(ScopeTestCase):
 
 
 class HighlightPaths(ScopeTestCase):
-	def test_options_alternatives_and_items_already_settled(self):
+	def test_options_alternatives_and_items_already_settled(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [HOSTED], requested=True)
 		scope.add_items(doc, [LATER], recommended=True)
@@ -130,13 +130,13 @@ class HighlightPaths(ScopeTestCase):
 		self.assertFalse(rows[OWN].opted_in, "picking one option drops the other")
 		self.assertFalse(rows[LATER].opted_in, "a later item is never opted in")
 
-	def test_a_group_with_no_default_stays_open(self):
+	def test_a_group_with_no_default_stays_open(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [FOUNDATION], requested=True)
 		self.assertEqual(scope.opt_in_highlights(doc), ["F1"])
 		self.assertFalse(self.rows(doc)[OWN].opted_in)
 
-	def test_a_group_with_an_option_already_taken_and_one_of_alternatives(self):
+	def test_a_group_with_an_option_already_taken_and_one_of_alternatives(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [STORE])
 		rows = self.rows(doc)
@@ -151,12 +151,12 @@ class HighlightPaths(ScopeTestCase):
 
 
 class EstimateAndRevisionPaths(ScopeTestCase):
-	def test_per_month_items_are_not_in_the_one_time_total(self):
+	def test_per_month_items_are_not_in_the_one_time_total(self) -> None:
 		doc = accepted_scope(self, monthly=True)
 		self.assertEqual(doc.total_price, 6000 + 2500 + 5000)
 		self.assertEqual(doc.total_monthly, 150, "the hosted option is the monthly total")
 
-	def test_revision_state(self):
+	def test_revision_state(self) -> None:
 		doc = frappe.new_doc("Scope of Work")
 		self.assertEqual(scope.revision_state(doc), (0, False, []))
 		doc = self.new_scope()
@@ -179,7 +179,7 @@ class EstimateAndRevisionPaths(ScopeTestCase):
 
 
 class PartyPaths(ScopeTestCase):
-	def test_party_names(self):
+	def test_party_names(self) -> None:
 		doc = frappe._dict(party_type="", party="")
 		self.assertEqual(scope.party_display(doc), "")
 		lead = frappe.get_doc({"doctype": "Lead", "lead_name": "SOW Person Lead"}).insert(ignore_permissions=True)
@@ -196,7 +196,7 @@ class PartyPaths(ScopeTestCase):
 
 
 class ControllerPaths(ScopeTestCase):
-	def test_settings_defaults_and_blank_row_fields_are_filled(self):
+	def test_settings_defaults_and_blank_row_fields_are_filled(self) -> None:
 		settings(signatory="A. Signer")
 		try:
 			doc = frappe.get_doc(
@@ -223,7 +223,7 @@ class ControllerPaths(ScopeTestCase):
 
 
 class DraftPaths(ScopeTestCase):
-	def test_nothing_to_quote(self):
+	def test_nothing_to_quote(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [ANALYTICS])
 		for row in doc.items:
@@ -233,7 +233,7 @@ class DraftPaths(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_drafts(doc)
 
-	def test_an_optional_group_nobody_chose_gives_no_line(self):
+	def test_an_optional_group_nobody_chose_gives_no_line(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		for row in doc.items:
@@ -250,7 +250,7 @@ class DraftPaths(ScopeTestCase):
 			scope.describe(rows[1][0]), "<p><b>Built on:</b> WordPress</p><p><b>Note:</b> Needs the DNS records.</p>"
 		)
 
-	def test_files_are_replaced_not_piled_up(self):
+	def test_files_are_replaced_not_piled_up(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
@@ -264,7 +264,7 @@ class DraftPaths(ScopeTestCase):
 
 
 class DeliveryPaths(ScopeTestCase):
-	def test_nothing_accepted_means_no_project(self):
+	def test_nothing_accepted_means_no_project(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [ANALYTICS])
 		for row in doc.items:
@@ -274,7 +274,7 @@ class DeliveryPaths(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_project(doc)
 
-	def test_a_delivered_prerequisite_has_no_task_to_wait_for(self):
+	def test_a_delivered_prerequisite_has_no_task_to_wait_for(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE], requested=True)
 		rows = self.rows(doc)
@@ -289,7 +289,7 @@ class DeliveryPaths(ScopeTestCase):
 		site = frappe.get_all("Task", filters={"project": name, "subject": ["like", "W1 %"]}, pluck="name")[0]
 		self.assertEqual(frappe.get_doc("Task", site).depends_on, [])
 
-	def test_subscription_refusals_and_a_plan_reused(self):
+	def test_subscription_refusals_and_a_plan_reused(self) -> None:
 		doc = accepted_scope(self, monthly=True)
 		doc.party_type = "Lead"
 		with self.assertRaises(frappe.ValidationError):
@@ -312,7 +312,7 @@ class DeliveryPaths(ScopeTestCase):
 
 
 class ClientPagePaths(ScopeTestCase):
-	def test_short_keys_and_box_notes(self):
+	def test_short_keys_and_box_notes(self) -> None:
 		from scope_of_work.www import scope as page
 
 		self.assertIsNone(page.find("short"))
@@ -356,7 +356,7 @@ class ImportPaths(ScopeTestCase):
 			"scope": {"title": "Import refusals", "party": CUSTOMER, "company": COMPANY},
 		}
 
-	def test_refusals(self):
+	def test_refusals(self) -> None:
 		data = self.base()
 		data["items"][0]["branch"] = "Q"
 		with self.assertRaises(frappe.ValidationError):
@@ -371,7 +371,7 @@ class ImportPaths(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			importer.import_scope(data)
 
-	def test_a_new_branch_group_is_created(self):
+	def test_a_new_branch_group_is_created(self) -> None:
 		group = "_Test SOW Imported Branch"
 		if frappe.db.exists("Item Group", group):
 			frappe.delete_doc("Item Group", group, force=True, ignore_permissions=True)
@@ -404,7 +404,7 @@ class FilingPaths(ScopeTestCase):
 		doc.save()
 		return doc
 
-	def test_settings_build_a_client_with_its_own_session(self):
+	def test_settings_build_a_client_with_its_own_session(self) -> None:
 		settings = frappe.get_single("Scope of Work Settings")
 		settings.nextcloud_url = "https://cloud.example.com/"
 		settings.nextcloud_user = "agent"
@@ -419,7 +419,7 @@ class FilingPaths(ScopeTestCase):
 			settings.nextcloud_url = settings.nextcloud_user = settings.nextcloud_password = ""
 			settings.save()
 
-	def test_a_named_folder_and_no_card(self):
+	def test_a_named_folder_and_no_card(self) -> None:
 		doc = self.filed_scope()
 		doc.db_set("nextcloud_folder", "/Clients/Own Folder/")
 		fake = FakeNextcloud()
@@ -427,11 +427,11 @@ class FilingPaths(ScopeTestCase):
 		self.assertEqual((result["folder"], result["card"], result["attached"]), ("Clients/Own Folder", None, []))
 		self.assertFalse(any(method in ("GET", "POST") for method, _url in fake.calls))
 
-	def test_errors_from_nextcloud(self):
+	def test_errors_from_nextcloud(self) -> None:
 		doc = self.filed_scope()
 
 		class Refusing(FakeNextcloud):
-			def request(self, method: str, url: str, timeout: int, **kwargs) -> FakeResponse:
+			def request(self, method: str, url: str, timeout: int, **kwargs: Any) -> FakeResponse:
 				return FakeResponse(403)
 
 		with self.assertRaises(filing.NextcloudError) as caught:
@@ -439,7 +439,7 @@ class FilingPaths(ScopeTestCase):
 		self.assertEqual(str(caught.exception), "MKCOL https://cloud.example.com… answered 403")
 
 		class Shrinking(FakeNextcloud):
-			def request(self, method: str, url: str, timeout: int, **kwargs) -> FakeResponse:
+			def request(self, method: str, url: str, timeout: int, **kwargs: Any) -> FakeResponse:
 				if method == "PUT":
 					kwargs["data"] = kwargs["data"][:-1]
 				return super().request(method, url, timeout, **kwargs)
@@ -448,7 +448,7 @@ class FilingPaths(ScopeTestCase):
 			filing.file_scope(doc, filing.Nextcloud("https://cloud.example.com", "agent", "secret", Shrinking()))
 
 		class Sizeless(FakeNextcloud):
-			def request(self, method: str, url: str, timeout: int, **kwargs) -> FakeResponse:
+			def request(self, method: str, url: str, timeout: int, **kwargs: Any) -> FakeResponse:
 				if method == "PROPFIND":
 					return FakeResponse(207, b'<d:multistatus xmlns:d="DAV:"/>')
 				return super().request(method, url, timeout, **kwargs)
@@ -456,11 +456,11 @@ class FilingPaths(ScopeTestCase):
 		with self.assertRaises(filing.NextcloudError):
 			filing.file_scope(doc, filing.Nextcloud("https://cloud.example.com", "agent", "secret", Sizeless()))
 
-	def test_card_ids(self):
+	def test_card_ids(self) -> None:
 		self.assertIsNone(filing.card_id(""))
 		self.assertEqual(filing.card_id(" 12 "), 12)
 
-	def test_folder_from_the_party(self):
+	def test_folder_from_the_party(self) -> None:
 		settings = frappe._dict(nextcloud_base_folder="")
 		doc = frappe._dict(nextcloud_folder="", prepared_for='A/B: "Shop", Inc', party="P")
 		self.assertEqual(filing.folder_for(doc, settings), "AB Shop")

@@ -57,6 +57,18 @@ frappe.ui.form.on("Scope of Work", {
 	},
 });
 
+/**
+ * A Scope of Work form. Its fields are the doctype's (scope_of_work.json).
+ * @typedef {FrappeForm} ScopeForm
+ */
+
+/**
+ * Call one of scope_of_work.api's methods on the saved scope, then reload it.
+ * @param {ScopeForm} frm
+ * @param {string} method
+ * @param {Record<string, FrappeValue | readonly FrappeValue[]>} [args]
+ * @returns {Promise<unknown>}
+ */
 function call(frm, method, args = {}) {
 	if (frm.is_dirty()) {
 		frappe.msgprint(__("Save the scope first."));
@@ -70,6 +82,11 @@ function call(frm, method, args = {}) {
 	});
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @param {{ requested?: 1; recommended?: 1 }} flags How the picked items are marked.
+ * @returns {void}
+ */
 function add_from_catalogue(frm, flags) {
 	new frappe.ui.form.MultiSelectDialog({
 		doctype: "Item",
@@ -86,6 +103,10 @@ function add_from_catalogue(frm, flags) {
 	});
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function add_package(frm) {
 	frappe.prompt(
 		{ fieldname: "package", fieldtype: "Link", options: "Scope Package", label: __("Package"), reqd: 1 },
@@ -94,6 +115,20 @@ function add_package(frm) {
 	);
 }
 
+/**
+ * One entry of scope_of_work.api.suggestions.
+ * @typedef {object} Suggestion
+ * @property {string} item_code
+ * @property {string} item_name
+ * @property {string[]} because The scope IDs that suggest it.
+ * @property {string[]} reasons
+ */
+
+/**
+ * @param {ScopeForm} frm
+ * @param {boolean} always Say so when there are none (a button press), rather than staying quiet (after adding).
+ * @returns {void}
+ */
 function show_suggestions(frm, always) {
 	frappe.call({
 		method: "scope_of_work.api.suggestions",
@@ -140,6 +175,11 @@ function show_suggestions(frm, always) {
 	});
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @param {"md" | "svg" | "pdf"} kind
+ * @returns {void}
+ */
 function download(frm, kind) {
 	if (frm.is_dirty()) {
 		frappe.msgprint(__("Save the scope first."));
@@ -149,11 +189,28 @@ function download(frm, kind) {
 	window.open(`/api/method/scope_of_work.api.download?${query}`);
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function download_pdf(frm) {
 	// The app renders its own self-contained PDF: no stylesheet fetched back from the site's hostname.
 	download(frm, "pdf");
 }
 
+/**
+ * What scope_of_work.api.file_to_nextcloud answers.
+ * @typedef {object} Filed
+ * @property {string} folder
+ * @property {string[]} files
+ * @property {string} card
+ * @property {string[]} attached
+ */
+
+/**
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function file_to_nextcloud(frm) {
 	if (frm.is_dirty()) {
 		frappe.msgprint(__("Save the scope first."));
@@ -172,6 +229,10 @@ function file_to_nextcloud(frm) {
 	});
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function share(frm) {
 	const go = () =>
 		frappe.call({
@@ -192,6 +253,10 @@ function share(frm) {
 	}
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function make_subscription(frm) {
 	frappe.prompt(
 		{ fieldname: "start_date", fieldtype: "Date", label: __("Billing starts"), reqd: 1, default: frappe.datetime.get_today() },
@@ -201,6 +266,10 @@ function make_subscription(frm) {
 	);
 }
 
+/**
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function make_drafts(frm) {
 	frappe.confirm(
 		__("Make a draft Quotation (and, for a Customer, a draft Contract) from the opted-in items? Nothing is submitted."),
@@ -218,6 +287,11 @@ function make_drafts(frm) {
 	);
 }
 
+/**
+ * The tech tree drawing in the form's preview field, or nothing while the scope is new, empty or broken.
+ * @param {ScopeForm} frm
+ * @returns {void}
+ */
 function draw_preview(frm) {
 	const wrapper = frm.get_field("tree_preview").$wrapper;
 	if (frm.is_new() || !(frm.doc.items || []).length) {

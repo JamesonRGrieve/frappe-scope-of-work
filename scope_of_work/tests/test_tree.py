@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import unittest
 import xml.etree.ElementTree as ET
+from typing import Any
 from decimal import Decimal
 
 from scope_of_work import tree as t
@@ -42,7 +43,7 @@ def entries() -> list[t.Entry]:
 	]
 
 
-def scope(items: list[t.Entry] | None = None, **values) -> t.Scope:
+def scope(items: list[t.Entry] | None = None, **values: Any) -> t.Scope:
 	return t.Scope(
 		title="Retail Platform",
 		prepared_for="Test Client",
@@ -63,7 +64,7 @@ class Rules(unittest.TestCase):
 			t.Tree(scope(items))
 		self.assertTrue(any(fragment in p for p in caught.exception.problems), caught.exception.problems)
 
-	def test_a_good_tree_builds(self):
+	def test_a_good_tree_builds(self) -> None:
 		tree = t.Tree(scope())
 		self.assertEqual(tree.tier["H1"], 0)
 		self.assertEqual(tree.tier["H1b"], 0)
@@ -71,7 +72,7 @@ class Rules(unittest.TestCase):
 		self.assertEqual(tree.tier["W2"], 3)
 		self.assertEqual(tree.tier["W3"], 4)
 
-	def test_every_item_needs_a_stack_component(self):
+	def test_every_item_needs_a_stack_component(self) -> None:
 		items = entries()
 		find(items, "W2").stack = ""
 		self.assertBroken(items, "W2 has no proposed stack component")
@@ -79,46 +80,46 @@ class Rules(unittest.TestCase):
 		find(items, "H1").stack = ""
 		t.Tree(scope(items))  # a choice group itself has none; its options do
 
-	def test_unknown_prerequisite(self):
+	def test_unknown_prerequisite(self) -> None:
 		items = entries()
 		find(items, "W1").requires = ["F9"]
 		self.assertBroken(items, "requires F9, which is not on the tree")
 
-	def test_duplicate_id(self):
+	def test_duplicate_id(self) -> None:
 		items = entries() + [t.Entry("W1", "Again", "W", requires=["F1"])]
 		self.assertBroken(items, "W1 is used twice")
 
-	def test_bad_id(self):
+	def test_bad_id(self) -> None:
 		items = entries() + [t.Entry("web1", "Lower", "W", requires=["F1"])]
 		self.assertBroken(items, "not an item ID")
 
-	def test_cycle(self):
+	def test_cycle(self) -> None:
 		items = entries()
 		find(items, "W1").requires = ["W2"]
 		self.assertBroken(items, "go round in a circle")
 
-	def test_choice_group_needs_two_options(self):
+	def test_choice_group_needs_two_options(self) -> None:
 		items = [e for e in entries() if e.id != "H1b"]
 		self.assertBroken(items, "needs at least two options")
 
-	def test_required_group_without_a_default_is_an_open_point(self):
+	def test_required_group_without_a_default_is_an_open_point(self) -> None:
 		items = entries()
 		find(items, "H1a").default_option = False
 		tree = t.Tree(scope(items))
 		self.assertEqual(t.undecided_groups(tree), ["H1"])
 		self.assertIn("Which H1 option the quote is built on (its default).", t.markdown(tree))
 
-	def test_require_the_group_not_an_option(self):
+	def test_require_the_group_not_an_option(self) -> None:
 		items = entries()
 		find(items, "F1").requires = ["H1a"]
 		self.assertBroken(items, "require the choice group H1 instead")
 
-	def test_priced_item_cannot_need_a_later_one(self):
+	def test_priced_item_cannot_need_a_later_one(self) -> None:
 		items = entries()
 		find(items, "W3").any_of = ["X1"]
 		self.assertBroken(items, "a later item")
 
-	def test_opt_in_needs_prerequisites(self):
+	def test_opt_in_needs_prerequisites(self) -> None:
 		items = entries()
 		find(items, "W2").opted_in = True
 		find(items, "W1").opted_in = True
@@ -126,14 +127,14 @@ class Rules(unittest.TestCase):
 		find(items, "I1").delivered = True
 		t.Tree(scope(items))
 
-	def test_any_of_satisfied_by_one(self):
+	def test_any_of_satisfied_by_one(self) -> None:
 		items = entries()
 		find(items, "W3").opted_in = True
 		self.assertBroken(items, "needs W2 or I1")
 		find(items, "I1").opted_in = True
 		t.Tree(scope(items))
 
-	def test_withdrawn_rows_leave_the_tree_but_keep_their_id(self):
+	def test_withdrawn_rows_leave_the_tree_but_keep_their_id(self) -> None:
 		items = entries()
 		find(items, "W3").withdrawn = True
 		tree = t.Tree(scope(items))
@@ -142,14 +143,14 @@ class Rules(unittest.TestCase):
 
 
 class Ids(unittest.TestCase):
-	def test_next_id(self):
+	def test_next_id(self) -> None:
 		self.assertEqual(t.next_id(set(), "F"), "F1")
 		self.assertEqual(t.next_id({"F1", "F2", "W7", "F1a"}, "F"), "F3")
 		self.assertEqual(t.next_id({"H1", "H1a"}, "", option_of="H1"), "H1b")
 
 
 class Layout(unittest.TestCase):
-	def test_no_two_boxes_share_a_place(self):
+	def test_no_two_boxes_share_a_place(self) -> None:
 		tree = t.Tree(scope())
 		boxes = [(tree.tier[e.id], tree.row[e.id], tree.height(e)) for e in tree.entries if not e.choice_of]
 		for i, (tier, top, height) in enumerate(boxes):
@@ -157,12 +158,12 @@ class Layout(unittest.TestCase):
 				if tier == other_tier:
 					self.assertTrue(top + height <= other_top + 1e-9 or other_top + other_height <= top + 1e-9)
 
-	def test_options_sit_inside_their_group(self):
+	def test_options_sit_inside_their_group(self) -> None:
 		tree = t.Tree(scope())
 		self.assertGreater(tree.row["H1a"], tree.row["H1"])
 		self.assertLess(tree.row["H1b"] + 1, tree.row["H1"] + tree.height(tree.by_id["H1"]) + 1e-9)
 
-	def test_manual_rows_that_collide_are_refused(self):
+	def test_manual_rows_that_collide_are_refused(self) -> None:
 		items = entries()
 		find(items, "W1").row = 3
 		find(items, "I1").row = 3.5
@@ -171,7 +172,7 @@ class Layout(unittest.TestCase):
 
 
 class Svg(unittest.TestCase):
-	def test_valid_and_highlighted(self):
+	def test_valid_and_highlighted(self) -> None:
 		items = entries()
 		find(items, "W2").requested = True
 		find(items, "I1").recommended = True
@@ -182,22 +183,22 @@ class Svg(unittest.TestCase):
 		self.assertIn("Requested by you", drawing)
 		self.assertIn("stroke-dasharray", drawing)
 
-	def test_stack_component_in_the_box(self):
+	def test_stack_component_in_the_box(self) -> None:
 		drawing = t.svg(t.Tree(scope()))
 		self.assertIn(">WordPress</text>", drawing)
 		self.assertIn(">Proxmox</text>", drawing)
 
-	def test_no_legend_for_highlights_when_there_are_none(self):
+	def test_no_legend_for_highlights_when_there_are_none(self) -> None:
 		self.assertNotIn("Requested by you", t.svg(t.Tree(scope())))
 
-	def test_long_names_fit(self):
+	def test_long_names_fit(self) -> None:
 		text, size = t.fit("W9  " + "A very long item name that cannot possibly fit in one box", 230)
 		self.assertTrue(text.endswith("…"))
 		self.assertGreaterEqual(size, 11)
 
 
 class Markdown(unittest.TestCase):
-	def test_sections_in_order(self):
+	def test_sections_in_order(self) -> None:
 		doc = t.markdown(
 			t.Tree(scope(provides=[("W1", "The domain")], exclusions=["Hardware"], assumptions=["Remote work"]))
 		)
@@ -220,12 +221,12 @@ class Markdown(unittest.TestCase):
 			],
 		)
 
-	def test_empty_optional_sections_are_left_out(self):
+	def test_empty_optional_sections_are_left_out(self) -> None:
 		doc = t.markdown(t.Tree(scope()))
 		for title in ("What the client provides", "Not included in any item", "Assumptions"):
 			self.assertNotIn(title, doc)
 
-	def test_highlights_section_and_missing_prerequisites(self):
+	def test_highlights_section_and_missing_prerequisites(self) -> None:
 		items = entries()
 		w2 = find(items, "W2")
 		w2.requested, w2.reason = True, "Asked at the first meeting."
@@ -236,7 +237,7 @@ class Markdown(unittest.TestCase):
 		self.assertIn("Your requests also need: I1 Intake, W1 Brochure site.", doc)
 		self.assertIn("W2 Store  [requested]", doc)
 
-	def test_price_table_choice_group_and_tbs(self):
+	def test_price_table_choice_group_and_tbs(self) -> None:
 		doc = t.markdown(t.Tree(scope()))
 		self.assertIn("| H1 | Hosting: choose one | none | | | Required |", doc)
 		self.assertIn("| H1a | ↳ Own server *(default)* |  | CAD 4,000.00 | one-time | ◯ |", doc)
@@ -245,7 +246,7 @@ class Markdown(unittest.TestCase):
 		self.assertNotIn("| X1 | Point of sale | I1 | TBS", doc)
 		self.assertIn("1. Price of I1, W2, W3.", doc)
 
-	def test_totals_use_the_default_option(self):
+	def test_totals_use_the_default_option(self) -> None:
 		items = entries()
 		find(items, "W1").opted_in = True
 		doc = t.markdown(t.Tree(scope(items)))
@@ -254,18 +255,18 @@ class Markdown(unittest.TestCase):
 		doc = t.markdown(t.Tree(scope(items)))
 		self.assertIn("CAD 8,500.00 one-time, CAD 150.00 per month", doc)
 
-	def test_no_total_while_a_marked_item_is_unpriced(self):
+	def test_no_total_while_a_marked_item_is_unpriced(self) -> None:
 		items = entries()
 		find(items, "I1").opted_in = True
 		self.assertNotIn("Total of the items marked", t.markdown(t.Tree(scope(items))))
 
-	def test_stack_component_in_the_document(self):
+	def test_stack_component_in_the_document(self) -> None:
 		doc = t.markdown(t.Tree(scope()))
 		self.assertIn("| W1 | Brochure site | Web | WordPress | 2 | F1 | W2 |", doc)
 		self.assertIn("*Requires: W1, I1. Built on: ERPNext.*", doc)
 		self.assertIn("| X1 | Point of sale | ERPNext | I1 |", doc)
 
-	def test_text_tree(self):
+	def test_text_tree(self) -> None:
 		doc = t.markdown(t.Tree(scope()))
 		self.assertIn("H1 Hosting  (required: choose one)", doc)
 		self.assertIn("◯ H1a Own server", doc)
@@ -274,7 +275,7 @@ class Markdown(unittest.TestCase):
 
 
 class StackFor(unittest.TestCase):
-	def test_first_matching_rule_else_default(self):
+	def test_first_matching_rule_else_default(self) -> None:
 		rules = [("Nextcloud", "Nextcloud Passwords"), ("ERPNext", "Other")]
 		self.assertEqual(t.stack_for("Vaultwarden", rules, set()), "Vaultwarden")
 		self.assertEqual(t.stack_for("Vaultwarden", rules, {"Nextcloud", "ERPNext"}), "Nextcloud Passwords")

@@ -11,6 +11,9 @@ app_version = _version
 
 required_apps = ["frappe", "erpnext"]
 
+# Doctype controllers carry their fields' types (the TYPE_CHECKING blocks); exporting a doctype keeps them current.
+export_python_type_annotations = True
+
 # The catalogue lives on Item and Item Group; the fields are created (and kept current) by the app.
 after_install = "scope_of_work.install.ensure_fields"
 after_migrate = "scope_of_work.install.ensure_fields"

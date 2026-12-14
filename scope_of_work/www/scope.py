@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import frappe
+from frappe.model.document import Document
 from markupsafe import Markup
 
 from scope_of_work import scope as sow
@@ -13,7 +14,7 @@ no_cache = 1
 LOCKED = ("Accepted", "Withdrawn")
 
 
-def find(key: str | None):
+def find(key: str | None) -> Document | None:
 	if not key or len(key) < 20:
 		return None
 	name = frappe.db.get_value("Scope of Work", {"client_key": key})
@@ -35,7 +36,7 @@ def meta(e: t.Entry, requires: str) -> str:
 	return " · ".join(parts)
 
 
-def get_context(context):
+def get_context(context: frappe._dict) -> frappe._dict:
 	context.no_cache = 1
 	doc = find(frappe.form_dict.get("key"))
 	if doc is None:

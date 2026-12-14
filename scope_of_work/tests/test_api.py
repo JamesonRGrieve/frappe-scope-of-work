@@ -54,7 +54,7 @@ class ApiTestCase(ScopeTestCase):
 
 
 class Allowed(ApiTestCase):
-	def test_editing_methods_save_the_scope(self):
+	def test_editing_methods_save_the_scope(self) -> None:
 		doc = self.opened()
 		self.assertEqual(api.add_items(doc.name, json.dumps([STORE]), requested=1), ["I1", "W2"])
 		self.assertEqual(api.add_items(doc.name, [FOUNDATION], recommended="1"), [])
@@ -69,7 +69,7 @@ class Allowed(ApiTestCase):
 		self.assertIn("<svg", api.preview(doc.name))
 		self.assertEqual(api.suggestions(doc.name)[0]["because"], ["W1"])
 
-	def test_downloads(self):
+	def test_downloads(self) -> None:
 		doc = self.opened()
 		for kind, name, content_type in (
 			("svg", f"{doc.name} tree.svg", "image/svg+xml"),
@@ -85,7 +85,7 @@ class Allowed(ApiTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			api.download(doc.name, "docx")
 
-	def test_documents_packages_revisions_and_links(self):
+	def test_documents_packages_revisions_and_links(self) -> None:
 		if frappe.db.exists("Scope Package", PACKAGE):
 			frappe.delete_doc("Scope Package", PACKAGE, force=True)
 		frappe.get_doc(
@@ -105,7 +105,7 @@ class Allowed(ApiTestCase):
 		api.revoke_client_link(doc.name)
 		self.assertIsNone(frappe.db.get_value("Scope of Work", doc.name, "client_key"))
 
-	def test_drafts_for_a_customer_and_a_lead(self):
+	def test_drafts_for_a_customer_and_a_lead(self) -> None:
 		doc = accepted_scope(self)
 		made = api.make_drafts(doc.name)
 		self.assertTrue(made["quotation"] and made["contract"])
@@ -118,18 +118,18 @@ class Allowed(ApiTestCase):
 		doc.save()
 		self.assertIsNone(api.make_drafts(doc.name)["contract"])
 
-	def test_project_and_subscription(self):
+	def test_project_and_subscription(self) -> None:
 		doc = accepted_scope(self, monthly=True)
 		self.assertTrue(frappe.db.exists("Project", api.make_project(doc.name)))
 		self.assertTrue(frappe.db.exists("Subscription", api.make_subscription(doc.name, "2026-12-01")))
 
-	def test_filing_needs_the_settings(self):
+	def test_filing_needs_the_settings(self) -> None:
 		doc = self.opened()
 		frappe.db.set_single_value("Scope of Work Settings", "nextcloud_url", "")
 		with self.assertRaises(frappe.ValidationError):
 			api.file_to_nextcloud(doc.name)
 
-	def test_import_takes_text_or_a_dict(self):
+	def test_import_takes_text_or_a_dict(self) -> None:
 		data = {
 			"branches": [{"letter": "W", "name": "Web", "item_group": "_Test SOW Web"}],
 			"items": [{"code": SITE, "id": "W1", "name": "Site", "branch": "W", "stack": "WordPress"}],
@@ -140,7 +140,7 @@ class Allowed(ApiTestCase):
 		self.assertNotEqual(first, second)
 		self.assertEqual(frappe.db.get_value("Scope of Work", first, "title"), "Api import")
 
-	def test_the_client_page_refuses_a_malformed_choice(self):
+	def test_the_client_page_refuses_a_malformed_choice(self) -> None:
 		doc = self.opened()
 		key = api.share_with_client(doc.name)
 		# The message, not only the class: an earlier refusal (a dead link, a locked scope) is a ValidationError too.
@@ -151,7 +151,7 @@ class Allowed(ApiTestCase):
 
 
 class Refused(ApiTestCase):
-	def test_a_user_without_access_is_refused_everywhere(self):
+	def test_a_user_without_access_is_refused_everywhere(self) -> None:
 		doc = self.opened()
 		name = doc.name
 		user(OUTSIDER_USER, ())
@@ -180,7 +180,7 @@ class Refused(ApiTestCase):
 		frappe.set_user("Administrator")
 		self.assertIsNone(frappe.db.get_value("Scope of Work", name, "client_key"))
 
-	def test_a_reader_cannot_edit(self):
+	def test_a_reader_cannot_edit(self) -> None:
 		doc = self.opened()
 		user(PLANNER_USER, ("Sales User",))
 		frappe.set_user(PLANNER_USER)

@@ -76,7 +76,7 @@ class Endpoints(ScopeTestCase):
 		doc.save()
 		return doc
 
-	def test_the_client_page_answers_200(self):
+	def test_the_client_page_answers_200(self) -> None:
 		doc = self.sent_scope()
 		key = scope.share_with_client(doc).split("key=")[1]
 		status, body = get_page(f"/scope?key={key}")
@@ -84,13 +84,13 @@ class Endpoints(ScopeTestCase):
 		self.assertIn(doc.title, body)
 		self.assertIn("<svg", body)
 
-	def test_the_forms_drawing_answers_200(self):
+	def test_the_forms_drawing_answers_200(self) -> None:
 		doc = self.sent_scope()
 		status, message = call_api("scope_of_work.api.preview", name=doc.name)
 		self.assertEqual(status, OK)
 		self.assertTrue(message.startswith("<svg"))
 
-	def test_what_record_revision_writes_passes_the_check(self):
+	def test_what_record_revision_writes_passes_the_check(self) -> None:
 		from scope_of_work.scope_of_work.doctype.scope_of_work_revision.scope_of_work_revision import check_snapshot
 
 		doc = self.sent_scope()
@@ -102,7 +102,7 @@ class Endpoints(ScopeTestCase):
 		frappe.get_doc("Scope of Work Revision", stored[0].name).save()  # and saved again unchanged
 		self.assertEqual(scope.revision_state(doc)[:2], (2, True), "the scope has changed since it was sent")
 
-	def test_the_revision_form_shows_the_items_as_a_table(self):
+	def test_the_revision_form_shows_the_items_as_a_table(self) -> None:
 		from scope_of_work.scope_of_work.doctype.scope_of_work_revision.scope_of_work_revision import items_table
 
 		doc = self.sent_scope()
@@ -133,7 +133,7 @@ class Endpoints(ScopeTestCase):
 		for snapshot in ("not json", json.dumps({"items": []}), json.dumps(["W1"])):
 			self.assertIn("cannot be shown as a table", items_table(snapshot, "CAD"))
 
-	def test_a_snapshot_that_is_not_a_list_of_rows_is_refused(self):
+	def test_a_snapshot_that_is_not_a_list_of_rows_is_refused(self) -> None:
 		doc = self.sent_scope()
 		for snapshot in (
 			json.dumps({"title": doc.title, "items": ["W1", "W2"]}),  # what run 9's seed wrote

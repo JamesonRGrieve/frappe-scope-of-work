@@ -22,7 +22,7 @@ class NextcloudError(Exception):
 
 
 class Nextcloud:
-	def __init__(self, base: str, user: str, password: str, session: Any = None):
+	def __init__(self, base: str, user: str, password: str, session: Any = None) -> None:
 		import requests
 
 		self.base = base.rstrip("/")
@@ -33,7 +33,7 @@ class Nextcloud:
 	def dav(self, path: str) -> str:
 		return f"{self.base}/remote.php/dav/files/{quote(self.user)}/{quote(path.strip('/'))}"
 
-	def request(self, method: str, url: str, ok: tuple[int, ...], **kwargs) -> Any:
+	def request(self, method: str, url: str, ok: tuple[int, ...], **kwargs: Any) -> Any:
 		response = self.session.request(method, url, timeout=TIMEOUT, **kwargs)
 		if response.status_code not in ok:
 			# Never echo the URL's credentials; the session holds them, not the URL.
@@ -56,7 +56,7 @@ class Nextcloud:
 			raise NextcloudError(f"no size reported for {path}")
 		return int(length.text)
 
-	def ocs(self, method: str, **kwargs) -> Any:
+	def ocs(self, method: str, **kwargs: Any) -> Any:
 		response = self.request(
 			method,
 			f"{self.base}/ocs/v2.php/apps/files_sharing/api/v1/shares",

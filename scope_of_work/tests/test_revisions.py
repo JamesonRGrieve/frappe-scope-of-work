@@ -4,12 +4,13 @@
 from __future__ import annotations
 
 import unittest
+from typing import Any
 
 from scope_of_work import revisions
 from scope_of_work import tree as t
 
 
-def row(scope_id: str, **values) -> dict:
+def row(scope_id: str, **values: Any) -> dict[str, Any]:
 	base = {
 		"scope_id": scope_id,
 		"item_name": f"Item {scope_id}",
@@ -21,10 +22,10 @@ def row(scope_id: str, **values) -> dict:
 
 
 class Diff(unittest.TestCase):
-	def test_no_change(self):
+	def test_no_change(self) -> None:
 		self.assertEqual(revisions.diff([row("W1")], [row("W1")]), [])
 
-	def test_every_kind_of_change(self):
+	def test_every_kind_of_change(self) -> None:
 		old = [row("W1"), row("W2"), row("W3", opted_in=1), row("W4")]
 		new = [
 			row("W1", rate=150, delivers="A new point"),
@@ -46,14 +47,14 @@ class Diff(unittest.TestCase):
 			],
 		)
 
-	def test_unpriced_reads_tbs(self):
+	def test_unpriced_reads_tbs(self) -> None:
 		self.assertEqual(
 			revisions.diff([row("F1", rate=0)], [row("F1", rate=50)], "CAD"), ["F1 Item F1: price TBS → CAD 50.00."]
 		)
 
 
 class Document(unittest.TestCase):
-	def scope(self, **values) -> t.Scope:
+	def scope(self, **values: Any) -> t.Scope:
 		return t.Scope(
 			title="T",
 			prepared_for="C",
@@ -63,16 +64,16 @@ class Document(unittest.TestCase):
 			**values,
 		)
 
-	def test_revision_header_and_changes(self):
+	def test_revision_header_and_changes(self) -> None:
 		doc = t.markdown(t.Tree(self.scope(revision=2, revision_changes=["F1 Root: price TBS → CAD 50.00."])))
 		self.assertIn("**Revision:** 2", doc)
 		self.assertIn("## 1. Changes since revision 1\n\n- F1 Root: price TBS → CAD 50.00.", doc)
 
-	def test_draft_revision(self):
+	def test_draft_revision(self) -> None:
 		doc = t.markdown(t.Tree(self.scope(revision=3, revision_draft=True, revision_changes=["x"])))
 		self.assertIn("**Revision:** 3 (draft, not yet sent)", doc)
 
-	def test_first_sending_has_no_change_section(self):
+	def test_first_sending_has_no_change_section(self) -> None:
 		doc = t.markdown(t.Tree(self.scope(revision=1)))
 		self.assertNotIn("Changes since", doc)
 

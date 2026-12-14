@@ -149,7 +149,7 @@ class ScopeTestCase(ERPNextTestSuite):
 
 
 class Catalogue(ScopeTestCase):
-	def test_store_pulls_in_its_whole_tree(self):
+	def test_store_pulls_in_its_whole_tree(self) -> None:
 		doc = self.new_scope()
 		added = scope.add_items(doc, [STORE], requested=True)
 		doc.save()
@@ -169,7 +169,7 @@ class Catalogue(ScopeTestCase):
 			{(p.items, p.provides) for p in doc.provides}, {("H1a", "A place for the server."), ("W1", "The domain.")}
 		)
 
-	def test_numbering_continues_and_later_items_take_x(self):
+	def test_numbering_continues_and_later_items_take_x(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		scope.add_items(doc, [LATER], recommended=True)
@@ -179,12 +179,12 @@ class Catalogue(ScopeTestCase):
 		self.assertEqual(rows[LATER].scope_id, "X1")
 		self.assertTrue(rows[LATER].recommended)
 
-	def test_an_item_outside_the_catalogue_is_refused(self):
+	def test_an_item_outside_the_catalogue_is_refused(self) -> None:
 		doc = self.new_scope()
 		with self.assertRaises(frappe.ValidationError):
 			scope.add_items(doc, [OUTSIDER])
 
-	def test_broken_tree_is_refused_on_save(self):
+	def test_broken_tree_is_refused_on_save(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [STORE])
 		self.rows(doc)[OWN].default_option = 1
@@ -192,7 +192,7 @@ class Catalogue(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			doc.save()
 
-	def test_drafts_wait_for_the_default_option(self):
+	def test_drafts_wait_for_the_default_option(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		doc.save()
@@ -201,7 +201,7 @@ class Catalogue(ScopeTestCase):
 
 
 class StackRules(ScopeTestCase):
-	def test_stack_follows_what_the_scope_includes(self):
+	def test_stack_follows_what_the_scope_includes(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [PASSWORDS])
 		doc.save()
@@ -213,7 +213,7 @@ class StackRules(ScopeTestCase):
 		doc.save()
 		self.assertEqual(self.rows(doc)[PASSWORDS].stack, "Vaultwarden", "a withdrawn item doesn't count")
 
-	def test_a_stack_set_by_hand_is_kept(self):
+	def test_a_stack_set_by_hand_is_kept(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [PASSWORDS, FILES])
 		doc.save()
@@ -223,7 +223,7 @@ class StackRules(ScopeTestCase):
 
 
 class Highlights(ScopeTestCase):
-	def test_opt_in_takes_prerequisites_and_the_default_option(self):
+	def test_opt_in_takes_prerequisites_and_the_default_option(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [STORE], requested=True)
 		self.rows(doc)[OWN].default_option = 1
@@ -234,7 +234,7 @@ class Highlights(ScopeTestCase):
 
 
 class SentScope(ScopeTestCase):
-	def test_ids_are_fixed_once_sent(self):
+	def test_ids_are_fixed_once_sent(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
@@ -260,7 +260,7 @@ class Drafts(ScopeTestCase):
 		doc.save()
 		return doc
 
-	def test_quotation_and_contract_for_a_customer(self):
+	def test_quotation_and_contract_for_a_customer(self) -> None:
 		doc = self.opted_scope()
 		made = scope.make_drafts(doc)
 		quotation = frappe.get_doc("Quotation", made["quotation"])
@@ -299,7 +299,7 @@ class Drafts(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_drafts(doc)
 
-	def test_a_lead_gets_a_quotation_only(self):
+	def test_a_lead_gets_a_quotation_only(self) -> None:
 		lead = frappe.get_doc(
 			{"doctype": "Lead", "lead_name": "SOW Test Lead", "company_name": "SOW Test Shop"}
 		).insert(ignore_permissions=True)
@@ -311,7 +311,7 @@ class Drafts(ScopeTestCase):
 
 
 class Import(ScopeTestCase):
-	def test_a_scope_file_keeps_its_ids_and_builds_the_catalogue(self):
+	def test_a_scope_file_keeps_its_ids_and_builds_the_catalogue(self) -> None:
 		from scope_of_work import importer
 
 		codes = [
@@ -415,7 +415,7 @@ def accepted_scope(case: ScopeTestCase, monthly: bool = False) -> Any:
 
 
 class Estimate(ScopeTestCase):
-	def test_margin_totals_and_below_cost(self):
+	def test_margin_totals_and_below_cost(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
@@ -433,7 +433,7 @@ class Estimate(ScopeTestCase):
 
 
 class Packages(ScopeTestCase):
-	def test_package_and_suggestions(self):
+	def test_package_and_suggestions(self) -> None:
 		if frappe.db.exists("Scope Package", PACKAGE):
 			frappe.delete_doc("Scope Package", PACKAGE, force=True)
 		frappe.get_doc(
@@ -461,7 +461,7 @@ class Packages(ScopeTestCase):
 
 
 class Revisions(ScopeTestCase):
-	def test_sending_records_and_the_next_revision_lists_changes(self):
+	def test_sending_records_and_the_next_revision_lists_changes(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
@@ -489,7 +489,7 @@ class Revisions(ScopeTestCase):
 
 
 class Printing(ScopeTestCase):
-	def test_print_format_and_pdf(self):
+	def test_print_format_and_pdf(self) -> None:
 		from scope_of_work import printing
 
 		doc = self.new_scope()
@@ -505,7 +505,7 @@ class Printing(ScopeTestCase):
 
 
 class Delivery(ScopeTestCase):
-	def test_project_tasks_follow_the_tree(self):
+	def test_project_tasks_follow_the_tree(self) -> None:
 		doc = accepted_scope(self)
 		name = scope.make_project(doc)
 		tasks = {
@@ -521,7 +521,7 @@ class Delivery(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_project(doc)
 
-	def test_project_waits_for_acceptance(self):
+	def test_project_waits_for_acceptance(self) -> None:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
@@ -529,7 +529,7 @@ class Delivery(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_project(doc)
 
-	def test_subscription_for_the_monthly_items(self):
+	def test_subscription_for_the_monthly_items(self) -> None:
 		doc = accepted_scope(self, monthly=True)
 		name = scope.make_subscription(doc, "2026-12-01")
 		subscription = frappe.get_doc("Subscription", name)
@@ -539,14 +539,14 @@ class Delivery(ScopeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_subscription(doc)
 
-	def test_no_subscription_without_monthly_items(self):
+	def test_no_subscription_without_monthly_items(self) -> None:
 		doc = accepted_scope(self)
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_subscription(doc)
 
 
 class ClientPage(ScopeTestCase):
-	def test_page_and_ticks(self):
+	def test_page_and_ticks(self) -> None:
 		from scope_of_work import api
 		from scope_of_work.www import scope as page
 
@@ -582,7 +582,7 @@ class ClientPage(ScopeTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			opt_in(link.split("key=")[1], "[]")
 
-	def test_accepted_scope_is_locked(self):
+	def test_accepted_scope_is_locked(self) -> None:
 		from scope_of_work import api
 
 		doc = accepted_scope(self)
@@ -593,7 +593,7 @@ class ClientPage(ScopeTestCase):
 
 
 class FakeResponse:
-	def __init__(self, status: int, content: bytes = b"", data: Any = None):
+	def __init__(self, status: int, content: bytes = b"", data: Any = None) -> None:
 		self.status_code, self.content, self._data = status, content, data
 
 	def json(self) -> Any:
@@ -604,10 +604,14 @@ class FakeNextcloud:
 	"""Records every call and answers as Nextcloud does: MKCOL 201/405, PUT 201, PROPFIND 207 with the size,
 	OCS shares listing and creating."""
 
-	def __init__(self):
-		self.calls, self.files, self.folders, self.shares, self.auth = [], {}, set(), [], None
+	def __init__(self) -> None:
+		self.calls: list[tuple[str, str]] = []
+		self.files: dict[str, bytes] = {}
+		self.folders: set[str] = set()
+		self.shares: list[dict[str, Any]] = []
+		self.auth: tuple[str, str] | None = None
 
-	def request(self, method: str, url: str, timeout: int, **kwargs) -> FakeResponse:
+	def request(self, method: str, url: str, timeout: int, **kwargs: Any) -> FakeResponse:
 		self.calls.append((method, url))
 		if "/remote.php/dav/files/" in url:
 			path = url.split("/remote.php/dav/files/", 1)[1].split("/", 1)[1]
@@ -633,7 +637,7 @@ class FakeNextcloud:
 
 
 class Filing(ScopeTestCase):
-	def test_files_go_to_nextcloud_and_attach_once(self):
+	def test_files_go_to_nextcloud_and_attach_once(self) -> None:
 		from urllib.parse import unquote
 
 		from scope_of_work import filing

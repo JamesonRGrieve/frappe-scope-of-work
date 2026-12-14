@@ -12,12 +12,12 @@ from scope_of_work.tests.test_revisions import row
 
 
 class Diff(unittest.TestCase):
-	def test_withdrawn_rows_are_quiet(self):
+	def test_withdrawn_rows_are_quiet(self) -> None:
 		old = [row("W1", withdrawn=1), row("W2", withdrawn=1)]
 		new = [row("W1", withdrawn=1), row("W3", withdrawn=1)]
 		self.assertEqual(revisions.diff(old, new), [], "added withdrawn, still withdrawn, removed while withdrawn")
 
-	def test_charge_prerequisites_and_opt_in(self):
+	def test_charge_prerequisites_and_opt_in(self) -> None:
 		old = [row("W1"), row("W2")]
 		new = [row("W1", charge="Per month", requires="F1"), row("W2", opted_in=1)]
 		self.assertEqual(
@@ -29,12 +29,12 @@ class Diff(unittest.TestCase):
 			],
 		)
 
-	def test_groups_and_later_items_carry_no_price(self):
+	def test_groups_and_later_items_carry_no_price(self) -> None:
 		old = [row("H1", is_choice_group=1, rate=0), row("X1", later=1, rate=0)]
 		new = [row("H1", is_choice_group=1, rate=5, charge="Per month"), row("X1", later=1, rate=5)]
 		self.assertEqual(revisions.diff(old, new), [])
 
-	def test_a_stack_named_for_the_first_time(self):
+	def test_a_stack_named_for_the_first_time(self) -> None:
 		self.assertEqual(
 			revisions.diff([row("W1", stack="")], [row("W1", stack="WordPress")]),
 			["W1 Item W1: now built on WordPress (was not named)."],
@@ -42,7 +42,7 @@ class Diff(unittest.TestCase):
 
 
 class Snapshot(unittest.TestCase):
-	def test_a_document_row_reads_like_a_dict(self):
+	def test_a_document_row_reads_like_a_dict(self) -> None:
 		document_row = SimpleNamespace(scope_id="W1", item_name="Site", rate=None, delivers=" One \n")
 		self.assertEqual(
 			revisions.snapshot_row(document_row),

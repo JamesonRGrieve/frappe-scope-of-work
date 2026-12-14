@@ -8,6 +8,7 @@ Nothing here touches Frappe, so the whole form can be tested and rendered withou
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from html import escape
@@ -21,7 +22,7 @@ ID_PATTERN = re.compile(r"^([A-Z])(\d+)([a-z]?)$")
 class TreeError(ValueError):
 	"""The tree breaks a rule of the form. `problems` lists every fault found, not just the first."""
 
-	def __init__(self, problems: list[str]):
+	def __init__(self, problems: list[str]) -> None:
 		super().__init__("; ".join(problems))
 		self.problems = problems
 
@@ -92,7 +93,7 @@ class Scope:
 class Tree:
 	"""A checked scope: lookups, tiers and rows. Building one raises TreeError for a broken tree."""
 
-	def __init__(self, scope: Scope):
+	def __init__(self, scope: Scope) -> None:
 		self.scope = scope
 		self.entries = [e for e in scope.entries if not e.withdrawn]
 		self.by_id = {e.id: e for e in self.entries}
@@ -484,7 +485,7 @@ def svg(tree: Tree) -> str:
 	return "\n".join(out) + "\n"
 
 
-def _box(tree: Tree, e: Entry, xy) -> list[str]:
+def _box(tree: Tree, e: Entry, xy: Callable[[Entry], tuple[float, float]]) -> list[str]:
 	x, y = xy(e)
 	colour = tree.branches[e.branch].colour
 	out = []

@@ -11,6 +11,58 @@ DEFAULTS = ("signatory", "tax_note", "provides_general", "exclusions", "assumpti
 
 
 class ScopeofWork(Document):
+	# begin: auto-generated types
+	# This code is auto-generated. Do not modify anything in this block.
+
+	from typing import TYPE_CHECKING
+
+	if TYPE_CHECKING:
+		from frappe.types import DF
+
+		from scope_of_work.scope_of_work.doctype.scope_of_work_item.scope_of_work_item import ScopeofWorkItem
+		from scope_of_work.scope_of_work.doctype.scope_of_work_provision.scope_of_work_provision import (
+			ScopeofWorkProvision,
+		)
+
+		assumptions: DF.LongText | None
+		below_cost: DF.SmallText | None
+		changes: DF.LongText | None
+		client_key: DF.Data | None
+		client_link: DF.Data | None
+		client_responded_on: DF.Datetime | None
+		company: DF.Link
+		contract: DF.Link | None
+		currency: DF.Link | None
+		date: DF.Date
+		deck_card: DF.Data | None
+		exclusions: DF.LongText | None
+		filed_on: DF.Datetime | None
+		intro: DF.SmallText | None
+		items: DF.Table[ScopeofWorkItem]
+		nextcloud_folder: DF.Data | None
+		open_points: DF.LongText | None
+		party: DF.DynamicLink
+		party_type: DF.Literal["Customer", "Lead", "Prospect"]
+		payment_terms: DF.SmallText | None
+		prepared_for: DF.Data | None
+		price_list: DF.Link
+		project: DF.Link | None
+		provides: DF.Table[ScopeofWorkProvision]
+		provides_general: DF.SmallText | None
+		quotation: DF.Link | None
+		revision: DF.Int
+		signatory: DF.Data | None
+		status: DF.Literal["Draft", "Sent", "Accepted", "Withdrawn"]
+		subscription: DF.Link | None
+		tax_note: DF.Data | None
+		title: DF.Data
+		total_cost: DF.Currency
+		total_hours: DF.Float
+		total_margin: DF.Percent
+		total_monthly: DF.Currency
+		total_price: DF.Currency
+	# end: auto-generated types
+
 	def before_insert(self) -> None:
 		settings = frappe.get_cached_doc("Scope of Work Settings")
 		for field in DEFAULTS:

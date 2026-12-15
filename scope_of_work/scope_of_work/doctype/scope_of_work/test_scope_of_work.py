@@ -12,6 +12,6 @@ class TestScopeofWork(ScopeTestCase):
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
-		doc.insert()
+		doc.save()
 		self.assertEqual(doc.prepared_for, scope.party_display(doc), "the party's name when none is given")
 		self.assertEqual(self.rows(doc)[SITE].branch, GROUPS["W"])

@@ -17,7 +17,7 @@ class TestScopeofWorkSettings(ScopeTestCase):
 			doc = self.new_scope()
 			scope.add_items(doc, [SITE])
 			self.rows(doc)[OWN].default_option = 1
-			doc.insert()
+			doc.save()
 			settings.tax_note = "Plus HST."
 			settings.save()
 			doc.reload()

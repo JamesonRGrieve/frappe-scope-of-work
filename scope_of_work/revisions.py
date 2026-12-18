@@ -3,14 +3,19 @@
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 FIELDS = ("name", "stack", "rate", "charge", "requires", "any_of", "delivers", "acceptance", "note", "withdrawn")
 
 
 def snapshot_row(row: Any) -> dict[str, Any]:
 	"""The parts of a scope row the client sees, in a form that compares cleanly."""
-	get = row.get if isinstance(row, dict) else lambda key, default=None: getattr(row, key, default)
+	get: Callable[..., Any] = (
+		cast("dict[str, Any]", row).get
+		if isinstance(row, dict)
+		else lambda key, default=None: getattr(row, key, default)
+	)
 	return {
 		"id": get("scope_id"),
 		"name": get("item_name") or "",
@@ -36,7 +41,7 @@ def money(value: float, currency: str) -> str:
 def diff(old: list[dict[str, Any]], new: list[dict[str, Any]], currency: str = "") -> list[str]:
 	"""One line per change, in item order: added, withdrawn, renamed, repriced, reworded, re-based, opted in or out."""
 	before = {row["id"]: row for row in old}
-	lines = []
+	lines: list[str] = []
 	for row in new:
 		label = f"{row['id']} {row['name']}"
 		was = before.get(row["id"])

@@ -64,6 +64,7 @@ def catalogue(code: str, group: str, requires: tuple[str, ...] = (), **values: A
 class ScopeTestCase(ERPNextTestSuite):
 	@classmethod
 	def setUpClass(cls) -> None:
+		del cls
 		super().setUpClass()
 		components = ("ERPNext", "Proxmox", "WordPress", "Matomo", "Vaultwarden", "Nextcloud", "Nextcloud Passwords")
 		for component in components:

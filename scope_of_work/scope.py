@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from decimal import Decimal
-from typing import Any
+from importlib import import_module
+from typing import Any, cast
 
 import frappe
 from frappe import _
-from frappe.utils import flt, formatdate, md_to_html, now_datetime
+from frappe.utils import escape_html, flt, formatdate, get_url, md_to_html, now_datetime, today
 from scope_of_work import revisions
 from scope_of_work import tree as t
 
@@ -42,7 +44,8 @@ def catalogue_item(code: str) -> Any:
 
 
 def branch_of(group: str) -> t.Branch:
-	letter, colour, label, name = frappe.get_cached_value(
+	get_cached_value = cast("Callable[..., Any]", frappe.get_cached_value)
+	letter, colour, label, name = get_cached_value(
 		"Item Group", group, ["scope_branch_letter", "scope_branch_colour", "scope_branch_label", "item_group_name"]
 	)
 	if not letter or not re.fullmatch(r"[A-Z]", letter) or letter == t.LATER_LETTER:
@@ -70,12 +73,16 @@ def with_prerequisites(codes: list[str]) -> list[str]:
 			visit(req.requirement)
 		seen.append(code)
 		if item.get("scope_is_choice_group"):
-			for option in frappe.get_all(
-				"Item",
-				filters={"scope_choice_group": code, "scope_enabled": 1, "disabled": 0},
-				pluck="name",
-				order_by="creation asc, name asc",
-			):
+			options = cast(
+				"list[str]",
+				frappe.get_all(
+					"Item",
+					filters={"scope_choice_group": code, "scope_enabled": 1, "disabled": 0},
+					pluck="name",
+					order_by="creation asc, name asc",
+				),
+			)
+			for option in options:
 				visit(option)
 
 	for code in codes:
@@ -90,7 +97,7 @@ def add_items(doc: Any, codes: list[str], requested: bool = False, recommended: 
 	requested/recommended flags, which are set on the items named (not on the prerequisites pulled in)."""
 	by_code = {row.item_code: row for row in doc.items}
 	used = {row.scope_id for row in doc.items}
-	added = []
+	added: list[str] = []
 	for code in with_prerequisites(codes):
 		row = by_code.get(code)
 		if row is None:
@@ -141,26 +148,26 @@ def apply_stack_rules(doc: Any) -> list[str]:
 	"""Set each row's stack from its catalogue Item's stack rules against what the rest of the scope is built on
 	(withdrawn and later items don't count). A row whose stack was set by hand to something the rules never
 	propose is left alone. Returns the IDs whose stack changed."""
-	changed = []
+	changed: list[str] = []
 	for row in doc.items:
 		if row.is_choice_group or not row.item_code or not frappe.db.exists("Item", row.item_code):
 			continue
-		item = frappe.get_cached_doc("Item", row.item_code)
-		rules = [(r.when_present, r.use_stack) for r in item.get("scope_stack_rules") or []]
+		item: Any = frappe.get_cached_doc("Item", row.item_code)
+		rules = [(str(r.when_present), str(r.use_stack)) for r in item.get("scope_stack_rules") or []]
 		if not rules:
 			continue
-		default = item.get("scope_stack") or ""
+		default = str(item.get("scope_stack") or "")
 		if (row.stack or "") not in {default, *(use for _when, use in rules)}:
 			continue
 		present = {
-			other.stack
+			str(other.stack)
 			for other in doc.items
 			if other is not row and other.stack and not other.withdrawn and not other.later
 		}
 		stack = t.stack_for(default, rules, present)
 		if stack != (row.stack or ""):
 			row.stack = stack
-			changed.append(row.scope_id)
+			changed.append(str(row.scope_id))
 	return changed
 
 
@@ -193,7 +200,7 @@ def refresh_rates(doc: Any) -> int:
 def opt_in_highlights(doc: Any) -> list[str]:
 	"""Tick Opted in on every requested or recommended item and on the prerequisites they need."""
 	rows = {row.scope_id: row for row in doc.items if not row.withdrawn}
-	ticked = []
+	ticked: list[str] = []
 
 	def tick(scope_id: str) -> None:
 		row = rows[scope_id]
@@ -229,7 +236,8 @@ def opt_in_highlights(doc: Any) -> list[str]:
 
 def add_package(doc: Any, package: str) -> list[str]:
 	"""Add every item of a saved package; its flagged items are marked as recommendations."""
-	rows = frappe.get_doc("Scope Package", package).items
+	pkg: Any = frappe.get_doc("Scope Package", package)
+	rows = pkg.items
 	added = add_items(doc, [r.item_code for r in rows if not r.recommended])
 	added += add_items(doc, [r.item_code for r in rows if r.recommended], recommended=True)
 	return added
@@ -237,17 +245,19 @@ def add_package(doc: Any, package: str) -> list[str]:
 
 def suggestions(doc: Any) -> list[dict[str, Any]]:
 	"""Catalogue items that items on the scope are often taken with, and are not on it yet."""
+	get_cached_value = cast("Callable[..., Any]", frappe.get_cached_value)
 	present = {row.item_code: row.scope_id for row in doc.items if not row.withdrawn}
 	out: dict[str, dict[str, Any]] = {}
 	for code, scope_id in present.items():
-		for suggestion in frappe.get_cached_doc("Item", code).get("scope_suggests") or []:
+		item: Any = frappe.get_cached_doc("Item", code)
+		for suggestion in item.get("scope_suggests") or []:
 			if suggestion.item in present or not frappe.db.get_value("Item", suggestion.item, "scope_enabled"):
 				continue
 			entry = out.setdefault(
 				suggestion.item,
 				{
 					"item_code": suggestion.item,
-					"item_name": frappe.get_cached_value("Item", suggestion.item, "item_name"),
+					"item_name": get_cached_value("Item", suggestion.item, "item_name"),
 					"because": [],
 					"reasons": [],
 				},
@@ -267,7 +277,7 @@ def estimate(doc: Any, tree: t.Tree) -> None:
 	hours of the one-off work. Items priced below their internal cost are listed."""
 	by_id = {row.scope_id: row for row in doc.items}
 	price = monthly = cost = hours = 0.0
-	below = []
+	below: list[str] = []
 	for row in doc.items:
 		rate = flt(row.rate)
 		row.margin = (rate - flt(row.cost)) / rate * 100 if rate and flt(row.cost) else 0
@@ -291,12 +301,15 @@ def estimate(doc: Any, tree: t.Tree) -> None:
 # ---- revisions
 
 
-def recorded(doc: Any) -> list[Any]:
-	return frappe.get_all(
-		"Scope of Work Revision",
-		filters={"scope": doc.name},
-		fields=["name", "revision", "snapshot"],
-		order_by="revision asc",
+def recorded(doc: Any) -> list[dict[str, Any]]:
+	return cast(
+		"list[dict[str, Any]]",
+		frappe.get_all(
+			"Scope of Work Revision",
+			filters={"scope": doc.name},
+			fields=["name", "revision", "snapshot"],
+			order_by="revision asc",
+		),
 	)
 
 
@@ -312,22 +325,26 @@ def revision_state(doc: Any) -> tuple[int, bool, list[str]]:
 	if not sent:
 		return 0, False, []
 	now = current_snapshot(doc)
-	last = json.loads(sent[-1].snapshot)
+	last = json.loads(str(sent[-1]["snapshot"]))
 	since_last = revisions.diff(last, now, doc.currency or "")
 	if since_last:
-		return sent[-1].revision + 1, True, since_last
+		return int(sent[-1]["revision"]) + 1, True, since_last
 	if len(sent) == 1:
-		return sent[-1].revision, False, []
-	return sent[-1].revision, False, revisions.diff(json.loads(sent[-2].snapshot), now, doc.currency or "")
+		return int(sent[-1]["revision"]), False, []
+	return (
+		int(sent[-1]["revision"]),
+		False,
+		revisions.diff(json.loads(str(sent[-2]["snapshot"])), now, doc.currency or ""),
+	)
 
 
 def record_revision(doc: Any) -> str:
 	"""Keep the scope as sent. Refuses when nothing changed since the last one."""
 	sent = recorded(doc)
 	now = current_snapshot(doc)
-	if sent and not revisions.diff(json.loads(sent[-1].snapshot), now, doc.currency or ""):
-		frappe.throw(_("Nothing has changed since revision {0}.").format(sent[-1].revision))
-	number = (sent[-1].revision if sent else 0) + 1
+	if sent and not revisions.diff(json.loads(str(sent[-1]["snapshot"])), now, doc.currency or ""):
+		frappe.throw(_("Nothing has changed since revision {0}.").format(sent[-1]["revision"]))
+	number = (int(sent[-1]["revision"]) if sent else 0) + 1
 	revision = frappe.get_doc(
 		{
 			"doctype": "Scope of Work Revision",
@@ -340,19 +357,20 @@ def record_revision(doc: Any) -> str:
 	revision.insert(ignore_permissions=True)
 	doc.db_set("revision", number)
 	revision.db_set("document", t.markdown(build(doc)))
-	return revision.name
+	return str(revision.name)
 
 
 # ---- reading a scope as a tree
 
 
 def to_scope(doc: Any) -> t.Scope:
+	get_cached_value = cast("Callable[..., Any]", frappe.get_cached_value)
 	branches: dict[str, tuple[int, t.Branch]] = {}
-	entries = []
+	entries: list[t.Entry] = []
 	for row in doc.items:
-		branch = branch_of(row.branch or frappe.get_cached_value("Item", row.item_code, "item_group"))
-		order = frappe.get_cached_value("Item Group", row.branch, "scope_branch_order") if row.branch else 0
-		branches.setdefault(branch.letter, (order or 0, branch))
+		branch = branch_of(row.branch or get_cached_value("Item", row.item_code, "item_group"))
+		order = int(get_cached_value("Item Group", row.branch, "scope_branch_order") or 0) if row.branch else 0
+		branches.setdefault(branch.letter, (order, branch))
 		rate = flt(row.rate)
 		entries.append(
 			t.Entry(
@@ -415,14 +433,14 @@ def party_display(doc: Any) -> str:
 	name = frappe.db.get_value(doc.party_type, doc.party, field)
 	if not name and doc.party_type == "Lead":
 		name = frappe.db.get_value("Lead", doc.party, "lead_name")
-	return name or doc.party
+	return str(name or doc.party)
 
 
 def build(doc: Any) -> t.Tree:
 	try:
 		return t.Tree(to_scope(doc))
 	except t.TreeError as error:
-		frappe.throw("<br>".join(frappe.utils.escape_html(p) for p in error.problems), title=_("The tree is broken"))
+		frappe.throw("<br>".join(escape_html(p) for p in error.problems), title=_("The tree is broken"))
 
 
 # ---- documents
@@ -432,21 +450,26 @@ def attach_files(doc: Any) -> dict[str, str]:
 	"""Write the document, the drawing and the PDF as attachments of the scope, replacing earlier copies."""
 	from scope_of_work import printing
 
+	delete_doc = cast("Callable[..., Any]", frappe.delete_doc)
 	tree = build(doc)
-	files = {
+	files: dict[str, str | bytes] = {
 		MD_NAME.format(name=doc.name): t.markdown(tree),
 		SVG_NAME.format(name=doc.name): t.svg(tree),
 		printing.PDF_NAME.format(name=doc.name): printing.pdf(doc),
 	}
-	urls = {}
+	urls: dict[str, str] = {}
 	for file_name, content in files.items():
-		for old in frappe.get_all(
-			"File",
-			filters={"attached_to_doctype": doc.doctype, "attached_to_name": doc.name, "file_name": file_name},
-			pluck="name",
-		):
-			frappe.delete_doc("File", old, ignore_permissions=True)
-		saved = frappe.get_doc(
+		olds = cast(
+			"list[str]",
+			frappe.get_all(
+				"File",
+				filters={"attached_to_doctype": doc.doctype, "attached_to_name": doc.name, "file_name": file_name},
+				pluck="name",
+			),
+		)
+		for old in olds:
+			delete_doc("File", old, ignore_permissions=True)
+		saved: Any = frappe.get_doc(
 			{
 				"doctype": "File",
 				"file_name": file_name,
@@ -456,7 +479,7 @@ def attach_files(doc: Any) -> dict[str, str]:
 				"is_private": 1,
 			}
 		).insert(ignore_permissions=True)
-		urls[file_name] = saved.file_url
+		urls[file_name] = str(saved.file_url)
 	return urls
 
 
@@ -464,7 +487,7 @@ def quote_rows(tree: t.Tree) -> list[tuple[t.Entry, bool]]:
 	"""The Quotation's lines in tree order, as (entry, is_alternative). One per charged item; a choice group
 	gives its chosen (or default) option as a normal line with the other options straight beneath it as
 	alternatives, which ERPNext leaves out of the total."""
-	out = []
+	out: list[tuple[t.Entry, bool]] = []
 	for e in tree.ordered():
 		if e.is_choice:
 			options = [o for o in tree.options[e.id] if not o.delivered]
@@ -479,14 +502,14 @@ def quote_rows(tree: t.Tree) -> list[tuple[t.Entry, bool]]:
 
 
 def describe(e: t.Entry) -> str:
-	html = "".join(f"<li>{frappe.utils.escape_html(text)}</li>" for text in e.delivers)
+	html = "".join(f"<li>{escape_html(text)}</li>" for text in e.delivers)
 	parts = [f"<ul>{html}</ul>"] if html else []
 	# Quoted and delivered items are never choice groups, so the tree has made sure each has a stack component.
-	parts.append(f"<p><b>Built on:</b> {frappe.utils.escape_html(e.stack)}</p>")
+	parts.append(f"<p><b>Built on:</b> {escape_html(e.stack)}</p>")
 	if e.acceptance:
-		parts.append(f"<p><b>Acceptance:</b> {frappe.utils.escape_html(e.acceptance)}</p>")
+		parts.append(f"<p><b>Acceptance:</b> {escape_html(e.acceptance)}</p>")
 	if e.note:
-		parts.append(f"<p><b>Note:</b> {frappe.utils.escape_html(e.note)}</p>")
+		parts.append(f"<p><b>Note:</b> {escape_html(e.note)}</p>")
 	if e.charge == t.PER_MONTH:
 		parts.append("<p>Charged per month.</p>")
 	return "".join(parts)
@@ -557,7 +580,7 @@ def make_drafts(doc: Any) -> dict[str, str | None]:
 		).insert()
 	doc.db_set({"quotation": quotation.name, "contract": contract.name if contract else None})
 	attach_files(doc)
-	return {"quotation": quotation.name, "contract": contract.name if contract else None}
+	return {"quotation": str(quotation.name), "contract": str(contract.name) if contract else None}
 
 
 # ---- delivery and billing
@@ -565,7 +588,7 @@ def make_drafts(doc: Any) -> dict[str, str | None]:
 
 def chosen_tasks(tree: t.Tree) -> dict[str, str]:
 	"""Each charged item's ID, plus each choice group's ID mapped to its chosen option's ID."""
-	out = {}
+	out: dict[str, str] = {}
 	for e, alternative in quote_rows(tree):
 		if alternative:
 			continue
@@ -593,17 +616,17 @@ def make_project(doc: Any) -> str:
 			"project_name": f"{doc.title} ({doc.prepared_for or doc.party}, {doc.name})"[:140],
 			"company": doc.company,
 			"customer": doc.party if doc.party_type == "Customer" else None,
-			"expected_start_date": frappe.utils.today(),
+			"expected_start_date": today(),
 		}
 	).insert()
-	from frappe.desk.doctype.tag.tag import add_tag
+	add_tag = cast("Callable[..., Any]", import_module("frappe.desk.doctype.tag.tag").add_tag)
 
 	tasks: dict[str, str] = {}
 	for e in tree.ordered():
 		if e.id not in charged.values() or e.id in tasks:
 			continue
 		group = tree.by_id[e.choice_of] if e.choice_of else e
-		depends = []
+		depends: list[dict[str, str]] = []
 		for parent in group.requires + group.any_of:
 			if parent in charged and charged[parent] in tasks:
 				depends.append({"task": tasks[charged[parent]]})
@@ -616,10 +639,10 @@ def make_project(doc: Any) -> str:
 				"depends_on": depends,
 			}
 		).insert()
-		tasks[e.id] = task.name
+		tasks[e.id] = str(task.name)
 		add_tag(e.stack, "Task", task.name)
 	doc.db_set("project", project.name)
-	return project.name
+	return str(project.name)
 
 
 def make_subscription(doc: Any, start_date: str | None = None) -> str:
@@ -639,15 +662,16 @@ def make_subscription(doc: Any, start_date: str | None = None) -> str:
 	unpriced = [e.id for e in monthly if not e.rate]
 	if unpriced:
 		frappe.throw(_("Price {0} first.").format(", ".join(unpriced)))
-	plans = []
+	plans: list[dict[str, Any]] = []
 	for e in monthly:
 		code = by_id[e.id].item_code
+		rate = float(e.rate or 0)
 		plan = frappe.db.get_value(
 			"Subscription Plan",
 			{
 				"item": code,
 				"price_determination": "Fixed Rate",
-				"cost": float(e.rate),
+				"cost": rate,
 				"currency": doc.currency,
 				"billing_interval": "Month",
 				"billing_interval_count": 1,
@@ -658,11 +682,11 @@ def make_subscription(doc: Any, start_date: str | None = None) -> str:
 				frappe.get_doc(
 					{
 						"doctype": "Subscription Plan",
-						"plan_name": f"{code} {doc.currency} {float(e.rate):.2f} monthly"[:140],
+						"plan_name": f"{code} {doc.currency} {rate:.2f} monthly"[:140],
 						"item": code,
 						"currency": doc.currency,
 						"price_determination": "Fixed Rate",
-						"cost": float(e.rate),
+						"cost": rate,
 						"billing_interval": "Month",
 						"billing_interval_count": 1,
 					}
@@ -677,14 +701,14 @@ def make_subscription(doc: Any, start_date: str | None = None) -> str:
 			"party_type": "Customer",
 			"party": doc.party,
 			"company": doc.company,
-			"start_date": start_date or frappe.utils.today(),
+			"start_date": start_date or today(),
 			"plans": plans,
 			"submit_invoice": 0,
 			"generate_invoice_at": "Beginning of the current subscription period",
 		}
 	).insert()
 	doc.db_set("subscription", subscription.name)
-	return subscription.name
+	return str(subscription.name)
 
 
 # ---- the client's page
@@ -693,7 +717,7 @@ def make_subscription(doc: Any, start_date: str | None = None) -> str:
 def share_with_client(doc: Any) -> str:
 	"""Give the scope a fresh client key (any earlier link stops working) and return the page's address."""
 	key = frappe.generate_hash(length=32)
-	link = frappe.utils.get_url(f"/scope?key={key}")
+	link = get_url(f"/scope?key={key}")
 	doc.db_set({"client_key": key, "client_link": link})
 	return link
 

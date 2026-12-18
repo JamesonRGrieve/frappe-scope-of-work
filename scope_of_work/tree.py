@@ -108,7 +108,7 @@ class Tree:
 		return entry.requires + entry.any_of
 
 	def check(self) -> None:
-		problems = []
+		problems: list[str] = []
 		seen: set[str] = set()
 		for e in self.scope.entries:
 			if e.id in seen:
@@ -196,7 +196,7 @@ class Tree:
 		return e.opted_in or e.required
 
 	def _opt_in_problems(self) -> list[str]:
-		problems = []
+		problems: list[str] = []
 		for e in self.entries:
 			if not (e.opted_in or e.required) or e.choice_of:
 				continue
@@ -279,7 +279,7 @@ class Tree:
 		return row
 
 	def _check_overlaps(self, row: dict[str, float]) -> None:
-		problems = []
+		problems: list[str] = []
 		boxes = sorted(
 			(self.tier[e.id], row[e.id], row[e.id] + self.height(e), e.id) for e in self.entries if not e.choice_of
 		)
@@ -310,7 +310,7 @@ class Tree:
 		"""Tree order: by tier, then row, with each choice group's options straight after it."""
 		top = [e for e in self.entries if not e.choice_of]
 		top.sort(key=lambda e: (self.tier[e.id], self.row[e.id]))
-		out = []
+		out: list[Entry] = []
 		for e in top:
 			out.append(e)
 			out += self.options.get(e.id, [])
@@ -488,7 +488,7 @@ def svg(tree: Tree) -> str:
 def _box(tree: Tree, e: Entry, xy: Callable[[Entry], tuple[float, float]]) -> list[str]:
 	x, y = xy(e)
 	colour = tree.branches[e.branch].colour
-	out = []
+	out: list[str] = []
 	if e.is_choice:
 		h = tree.height(e) * ROW_H - (ROW_H - BOX_H) + 6
 		out.append(
@@ -502,7 +502,7 @@ def _box(tree: Tree, e: Entry, xy: Callable[[Entry], tuple[float, float]]) -> li
 		sub = "required · choose one" if e.required else "optional · choose one or none"
 		out.append(f'<text x="{x + 4}" y="{y + 41}" fill="#9aa7b4" font-size="12">{sub}</text>')
 		return out
-	marks = []
+	marks: list[str] = []
 	if e.requested:
 		marks.append(REQUESTED_COLOUR)
 	if e.recommended:
@@ -513,7 +513,7 @@ def _box(tree: Tree, e: Entry, xy: Callable[[Entry], tuple[float, float]]) -> li
 			f'<rect x="{x - pad}" y="{y - pad}" width="{BOX_W + 2 * pad}" height="{BOX_H + 2 * pad}" rx="{8 + pad}" '
 			f'fill="none" stroke="{mark}" stroke-width="3"/>'
 		)
-	tags = []
+	tags: list[tuple[str, str]] = []
 	if e.requested:
 		tags.append(("REQUESTED", REQUESTED_COLOUR))
 	if e.recommended:

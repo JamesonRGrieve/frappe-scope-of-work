@@ -97,7 +97,7 @@ KNOWN_UPSTREAM_FAILURES=()
 # app itself before devtools holds its files. Lint fetches it over https and runs `sync_app check` on the checkout:
 # any file that differs from the reference outside this knob block fails the gate (REFERENCE_DRIFT, rc 2). The fix is
 # `python3 -m devtools.sync_app sync <checkout>` at that commit, never a hand edit.
-DEVTOOLS_REF=981cee737b87a78ddb1a988065a72b647745f830
+DEVTOOLS_REF=db71daa87d3e8c77afd6867bd6e41a108ec6b498
 # --------------------------------------------------------------------------------------------------------------------
 BENCH_DIR=/home/frappe/frappe-bench
 DB_ROOT_PASSWORD=ci-root
@@ -635,7 +635,9 @@ FINDINGS
 # version, so it is printed as it is rather than parsed; webshop run 23).
 { cat "$QUALITY/type-coverage.out" 2>/dev/null | sed "s#$ROOT/##g"; } || true
 fast_status=0
-$RATCHET check fast "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" || fast_status=$?
+# A regressed metric's own findings follow its RATCHET_REGRESSION line, paths relative to the checkout, so the log's
+# last lines name what regressed (inventory run 1364: js_lint 30 -> 31 with no Biome line in view).
+$RATCHET check fast "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" "$ROOT" || fast_status=$?
 case $fast_status in
 	0) ;;
 	3) echo "RATCHET_REGRESSION: the fast tier regressed"; exit 2 ;;
@@ -790,8 +792,11 @@ wait "$site_serve" || true
 # matches when its classname has the module as a dotted segment (unittest's <module>.<Class>, pytest's dotted path)
 # and its name is the test's; pytest names a parametrized case test_x[…], and unittest a failing subTest
 # "test_x (key='value')" with no plain test_x entry (insights run 9).
+# ratchet.py reads each file's AST: a class's test_* methods, and the top-level test_* functions with no
+# arguments (a grep for `def test_` also took module-level helpers, such as upstream health's
+# test_appointment_reschedule(self, appointment)).
 mapfile -t DEFINED_TESTS < <(cd "$ROOT" && tracked "${test_dirs[@]}" | grep -z '/test_[^/]*\.py$' |
-	xargs -0 grep -HoP '^\s*def \Ktest_\w+' | sed -E 's#^(.*/)?([^/]+)\.py:#\2 #' | sort -u)
+	xargs -0 -r $RATCHET tests)
 for entry in "${DEFINED_TESTS[@]}"; do
 	read -r module test <<<"$entry"
 	grep -Eqs "classname=\"([^\"]*\.)?$module(\.[^\"]*)?\" name=\"$test(\"|\[| \()" "$JUNIT" "$PURE_JUNIT" ||
@@ -812,7 +817,7 @@ for patch in "${PATCHES[@]}"; do
 done
 cp "$JUNIT" "$QUALITY/junit-site.xml" 2>/dev/null || true
 [ -z "$PURE_TESTS" ] || cp "$PURE_JUNIT" "$QUALITY/junit-pure.xml" 2>/dev/null || true
-$RATCHET check slow "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" || { echo "RATCHET_REGRESSION: the slow tier regressed"; [ "$rc" = 0 ] && rc=8; }
+$RATCHET check slow "$QUALITY" "$BASELINE" "$QUALITY/verdicts.jsonl" "$ROOT" || { echo "RATCHET_REGRESSION: the slow tier regressed"; [ "$rc" = 0 ] && rc=8; }
 step coverage
 coverage_cmd="../env/bin/python -m coverage report --rcfile=.coveragerc"
 if [ -n "$PURE_TESTS" ]; then

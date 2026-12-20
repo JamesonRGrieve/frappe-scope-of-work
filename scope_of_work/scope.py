@@ -9,13 +9,20 @@ import re
 from collections.abc import Callable
 from decimal import Decimal
 from importlib import import_module
-from typing import Any, cast
+from typing import TYPE_CHECKING, TypedDict, cast
 
 import frappe
 from frappe import _
 from frappe.utils import escape_html, flt, formatdate, get_url, md_to_html, now_datetime, today
 from scope_of_work import revisions
 from scope_of_work import tree as t
+
+if TYPE_CHECKING:
+	from frappe.core.doctype.file.file import File
+	from scope_of_work.core_fields import ScopeItem
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
+	from scope_of_work.scope_of_work.doctype.scope_of_work_item.scope_of_work_item import ScopeofWorkItem
+	from scope_of_work.scope_of_work.doctype.scope_package.scope_package import ScopePackage
 
 FROZEN = ("Sent", "Accepted")
 SVG_NAME = "{name} tree.svg"
@@ -34,9 +41,9 @@ def lines(text: str | None) -> list[str]:
 # ---- the catalogue
 
 
-def catalogue_item(code: str) -> Any:
-	item = frappe.get_cached_doc("Item", code)
-	if not item.get("scope_enabled"):
+def catalogue_item(code: str) -> ScopeItem:
+	item = cast("ScopeItem", frappe.get_cached_doc("Item", code))
+	if not item.scope_enabled:
 		frappe.throw(
 			_("{0} is not in the scope catalogue (Item → Scope of Work → In the scope catalogue).").format(code)
 		)
@@ -44,9 +51,13 @@ def catalogue_item(code: str) -> Any:
 
 
 def branch_of(group: str) -> t.Branch:
-	get_cached_value = cast("Callable[..., Any]", frappe.get_cached_value)
-	letter, colour, label, name = get_cached_value(
-		"Item Group", group, ["scope_branch_letter", "scope_branch_colour", "scope_branch_label", "item_group_name"]
+	letter, colour, label, name = cast(
+		"list[str | None]",
+		frappe.get_cached_value(
+			"Item Group",
+			group,
+			["scope_branch_letter", "scope_branch_colour", "scope_branch_label", "item_group_name"],
+		),
 	)
 	if not letter or not re.fullmatch(r"[A-Z]", letter) or letter == t.LATER_LETTER:
 		frappe.throw(
@@ -54,7 +65,7 @@ def branch_of(group: str) -> t.Branch:
 				group
 			)
 		)
-	return t.Branch(letter, label or name, colour or DEFAULT_COLOUR)
+	return t.Branch(letter, cast("str", label or name), colour or DEFAULT_COLOUR)
 
 
 def with_prerequisites(codes: list[str]) -> list[str]:
@@ -65,14 +76,14 @@ def with_prerequisites(codes: list[str]) -> list[str]:
 		if code in seen:
 			return
 		item = catalogue_item(code)
-		if item.get("scope_choice_group"):
+		if item.scope_choice_group:
 			visit(item.scope_choice_group)
 			if code in seen:
 				return
-		for req in item.get("scope_requires") or []:
+		for req in item.scope_requires:
 			visit(req.requirement)
 		seen.append(code)
-		if item.get("scope_is_choice_group"):
+		if item.scope_is_choice_group:
 			options = frappe.get_all(
 				"Item",
 				filters={"scope_choice_group": code, "scope_enabled": 1, "disabled": 0},
@@ -87,7 +98,7 @@ def with_prerequisites(codes: list[str]) -> list[str]:
 	return seen
 
 
-def add_items(doc: Any, codes: list[str], requested: bool = False, recommended: bool = False) -> list[str]:
+def add_items(doc: ScopeofWork, codes: list[str], requested: bool = False, recommended: bool = False) -> list[str]:
 	"""Copy catalogue items (with their prerequisites) into the scope, giving each new row the next free ID.
 
 	Returns the IDs of the rows added. Items already on the scope are left as they are, apart from the
@@ -100,40 +111,38 @@ def add_items(doc: Any, codes: list[str], requested: bool = False, recommended: 
 		if row is None:
 			item = catalogue_item(code)
 			branch = branch_of(item.item_group)
-			if item.get("scope_choice_group"):
+			if item.scope_choice_group:
 				group_row = by_code[item.scope_choice_group]
 				scope_id = t.next_id(used, "", option_of=group_row.scope_id)
 			else:
-				scope_id = t.next_id(used, t.LATER_LETTER if item.get("scope_later") else branch.letter)
-			requires = [r.requirement for r in item.get("scope_requires") or [] if not r.any_of]
-			any_of = [r.requirement for r in item.get("scope_requires") or [] if r.any_of]
-			row = doc.append(
-				"items",
-				{
-					"scope_id": scope_id,
-					"item_code": code,
-					"item_name": item.item_name,
-					"branch": item.item_group,
-					"stack": item.get("scope_stack") or "",
-					"requires": ", ".join(by_code[c].scope_id for c in requires),
-					"any_of": ", ".join(by_code[c].scope_id for c in any_of),
-					"is_choice_group": item.get("scope_is_choice_group") or 0,
-					"choice_of": by_code[item.scope_choice_group].scope_id if item.get("scope_choice_group") else "",
-					"later": item.get("scope_later") or 0,
-					"required": item.get("scope_required") or 0,
-					"charge": item.get("scope_charge") or t.ONE_TIME,
-					"rate": 0 if item.get("scope_is_choice_group") or item.get("scope_later") else price_of(doc, code),
-					"delivers": item.get("scope_delivers") or "",
-					"acceptance": item.get("scope_acceptance") or "",
-					"note": item.get("scope_note") or "",
-					"hours": item.get("scope_hours") or 0,
-					"cost": item.get("scope_cost") or 0,
-				},
-			)
+				scope_id = t.next_id(used, t.LATER_LETTER if item.scope_later else branch.letter)
+			requires = [r.requirement for r in item.scope_requires if not r.any_of]
+			any_of = [r.requirement for r in item.scope_requires if r.any_of]
+			fields: dict[str, object] = {
+				"scope_id": scope_id,
+				"item_code": code,
+				"item_name": item.item_name,
+				"branch": item.item_group,
+				"stack": item.scope_stack or "",
+				"requires": ", ".join(by_code[c].scope_id for c in requires),
+				"any_of": ", ".join(by_code[c].scope_id for c in any_of),
+				"is_choice_group": item.scope_is_choice_group or 0,
+				"choice_of": by_code[item.scope_choice_group].scope_id if item.scope_choice_group else "",
+				"later": item.scope_later or 0,
+				"required": item.scope_required or 0,
+				"charge": item.scope_charge or t.ONE_TIME,
+				"rate": 0 if item.scope_is_choice_group or item.scope_later else price_of(doc, code),
+				"delivers": item.scope_delivers or "",
+				"acceptance": item.scope_acceptance or "",
+				"note": item.scope_note or "",
+				"hours": item.scope_hours or 0,
+				"cost": item.scope_cost or 0,
+			}
+			row = cast("ScopeofWorkItem", doc.append("items", fields))
 			by_code[code] = row
 			used.add(scope_id)
 			added.append(scope_id)
-			if item.get("scope_provides"):
+			if item.scope_provides:
 				doc.append("provides", {"items": scope_id, "provides": item.scope_provides})
 		if code in codes:
 			row.requested = row.requested or int(requested)
@@ -141,7 +150,7 @@ def add_items(doc: Any, codes: list[str], requested: bool = False, recommended: 
 	return added
 
 
-def apply_stack_rules(doc: Any) -> list[str]:
+def apply_stack_rules(doc: ScopeofWork) -> list[str]:
 	"""Set each row's stack from its catalogue Item's stack rules against what the rest of the scope is built on
 	(withdrawn and later items don't count). A row whose stack was set by hand to something the rules never
 	propose is left alone. Returns the IDs whose stack changed."""
@@ -149,11 +158,11 @@ def apply_stack_rules(doc: Any) -> list[str]:
 	for row in doc.items:
 		if row.is_choice_group or not row.item_code or not frappe.db.exists("Item", row.item_code):
 			continue
-		item: Any = frappe.get_cached_doc("Item", row.item_code)
-		rules = [(str(r.when_present), str(r.use_stack)) for r in item.get("scope_stack_rules") or []]
+		item = cast("ScopeItem", frappe.get_cached_doc("Item", row.item_code))
+		rules = [(str(r.when_present), str(r.use_stack)) for r in item.scope_stack_rules]
 		if not rules:
 			continue
-		default = str(item.get("scope_stack") or "")
+		default = str(item.scope_stack or "")
 		if (row.stack or "") not in {default, *(use for _when, use in rules)}:
 			continue
 		present = {
@@ -168,7 +177,7 @@ def apply_stack_rules(doc: Any) -> list[str]:
 	return changed
 
 
-def price_of(doc: Any, code: str) -> float:
+def price_of(doc: ScopeofWork, code: str) -> float:
 	"""The item's price on the scope's price list; zero (printed TBS) when there is none. Never inferred."""
 	if not doc.price_list:
 		return 0
@@ -182,7 +191,7 @@ def price_of(doc: Any, code: str) -> float:
 	)
 
 
-def refresh_rates(doc: Any) -> int:
+def refresh_rates(doc: ScopeofWork) -> int:
 	changed = 0
 	for row in doc.items:
 		if row.is_choice_group or row.later or row.withdrawn:
@@ -194,7 +203,7 @@ def refresh_rates(doc: Any) -> int:
 	return changed
 
 
-def opt_in_highlights(doc: Any) -> list[str]:
+def opt_in_highlights(doc: ScopeofWork) -> list[str]:
 	"""Tick Opted in on every requested or recommended item and on the prerequisites they need."""
 	rows = {row.scope_id: row for row in doc.items if not row.withdrawn}
 	ticked: list[str] = []
@@ -231,30 +240,38 @@ def opt_in_highlights(doc: Any) -> list[str]:
 	return ticked
 
 
-def add_package(doc: Any, package: str) -> list[str]:
+def add_package(doc: ScopeofWork, package: str) -> list[str]:
 	"""Add every item of a saved package; its flagged items are marked as recommendations."""
-	pkg: Any = frappe.get_doc("Scope Package", package)
+	pkg: ScopePackage = cast("ScopePackage", frappe.get_doc("Scope Package", package))
 	rows = pkg.items
 	added = add_items(doc, [r.item_code for r in rows if not r.recommended])
 	added += add_items(doc, [r.item_code for r in rows if r.recommended], recommended=True)
 	return added
 
 
-def suggestions(doc: Any) -> list[dict[str, Any]]:
+class Suggestion(TypedDict):
+	"""One catalogue item `suggestions` proposes, with the scope IDs and reasons that pull it in."""
+
+	item_code: str
+	item_name: str | None
+	because: list[str]
+	reasons: list[str]
+
+
+def suggestions(doc: ScopeofWork) -> list[Suggestion]:
 	"""Catalogue items that items on the scope are often taken with, and are not on it yet."""
-	get_cached_value = cast("Callable[..., Any]", frappe.get_cached_value)
 	present = {row.item_code: row.scope_id for row in doc.items if not row.withdrawn}
-	out: dict[str, dict[str, Any]] = {}
+	out: dict[str, Suggestion] = {}
 	for code, scope_id in present.items():
-		item: Any = frappe.get_cached_doc("Item", code)
-		for suggestion in item.get("scope_suggests") or []:
+		item = cast("ScopeItem", frappe.get_cached_doc("Item", code))
+		for suggestion in item.scope_suggests:
 			if suggestion.item in present or not frappe.db.get_value("Item", suggestion.item, "scope_enabled"):
 				continue
 			entry = out.setdefault(
 				suggestion.item,
 				{
 					"item_code": suggestion.item,
-					"item_name": get_cached_value("Item", suggestion.item, "item_name"),
+					"item_name": cast("str | None", frappe.get_cached_value("Item", suggestion.item, "item_name")),
 					"because": [],
 					"reasons": [],
 				},
@@ -268,7 +285,7 @@ def suggestions(doc: Any) -> list[dict[str, Any]]:
 # ---- internal estimate (never printed)
 
 
-def estimate(doc: Any, tree: t.Tree) -> None:
+def estimate(doc: ScopeofWork, tree: t.Tree) -> None:
 	"""Row margins, and totals over what the scope charges now (opted-in and required items, a choice group's
 	chosen or default option): one-off and per month, shown at the top of the form, and the internal cost and
 	hours of the one-off work. Items priced below their internal cost are listed."""
@@ -298,9 +315,17 @@ def estimate(doc: Any, tree: t.Tree) -> None:
 # ---- revisions
 
 
-def recorded(doc: Any) -> list[dict[str, Any]]:
+class RecordedRevision(TypedDict):
+	"""The fields `recorded` reads from a Scope of Work Revision."""
+
+	name: str
+	revision: int
+	snapshot: str | None
+
+
+def recorded(doc: ScopeofWork) -> list[RecordedRevision]:
 	return cast(
-		"list[dict[str, Any]]",
+		"list[RecordedRevision]",
 		frappe.get_all(
 			"Scope of Work Revision",
 			filters={"scope": doc.name},
@@ -310,11 +335,11 @@ def recorded(doc: Any) -> list[dict[str, Any]]:
 	)
 
 
-def current_snapshot(doc: Any) -> list[revisions.SnapshotRow]:
+def current_snapshot(doc: ScopeofWork) -> list[revisions.SnapshotRow]:
 	return [revisions.snapshot_row(row) for row in doc.items]
 
 
-def revision_state(doc: Any) -> tuple[int, bool, list[str]]:
+def revision_state(doc: ScopeofWork) -> tuple[int, bool, list[str]]:
 	"""(revision to print, whether it is an unsent draft, changes since the revision before it)."""
 	if doc.is_new():
 		return 0, False, []
@@ -335,7 +360,7 @@ def revision_state(doc: Any) -> tuple[int, bool, list[str]]:
 	)
 
 
-def record_revision(doc: Any) -> str:
+def record_revision(doc: ScopeofWork) -> str:
 	"""Keep the scope as sent. Refuses when nothing changed since the last one."""
 	sent = recorded(doc)
 	now = current_snapshot(doc)
@@ -360,13 +385,16 @@ def record_revision(doc: Any) -> str:
 # ---- reading a scope as a tree
 
 
-def to_scope(doc: Any) -> t.Scope:
-	get_cached_value = cast("Callable[..., Any]", frappe.get_cached_value)
+def to_scope(doc: ScopeofWork) -> t.Scope:
 	branches: dict[str, tuple[int, t.Branch]] = {}
 	entries: list[t.Entry] = []
 	for row in doc.items:
-		branch = branch_of(row.branch or get_cached_value("Item", row.item_code, "item_group"))
-		order = int(get_cached_value("Item Group", row.branch, "scope_branch_order") or 0) if row.branch else 0
+		branch = branch_of(row.branch or cast("str", frappe.get_cached_value("Item", row.item_code, "item_group")))
+		order = (
+			int(cast("int | None", frappe.get_cached_value("Item Group", row.branch, "scope_branch_order")) or 0)
+			if row.branch
+			else 0
+		)
 		branches.setdefault(branch.letter, (order, branch))
 		rate = flt(row.rate)
 		entries.append(
@@ -423,7 +451,7 @@ def to_scope(doc: Any) -> t.Scope:
 	)
 
 
-def party_display(doc: Any) -> str:
+def party_display(doc: ScopeofWork) -> str:
 	if not (doc.party_type and doc.party):
 		return ""
 	field = {"Customer": "customer_name", "Lead": "company_name", "Prospect": "company_name"}[doc.party_type]
@@ -433,7 +461,7 @@ def party_display(doc: Any) -> str:
 	return str(name or doc.party)
 
 
-def build(doc: Any) -> t.Tree:
+def build(doc: ScopeofWork) -> t.Tree:
 	try:
 		return t.Tree(to_scope(doc))
 	except t.TreeError as error:
@@ -443,11 +471,10 @@ def build(doc: Any) -> t.Tree:
 # ---- documents
 
 
-def attach_files(doc: Any) -> dict[str, str]:
+def attach_files(doc: ScopeofWork) -> dict[str, str]:
 	"""Write the document, the drawing and the PDF as attachments of the scope, replacing earlier copies."""
 	from scope_of_work import printing
 
-	delete_doc = cast("Callable[..., Any]", frappe.delete_doc)
 	tree = build(doc)
 	files: dict[str, str | bytes] = {
 		MD_NAME.format(name=doc.name): t.markdown(tree),
@@ -462,17 +489,20 @@ def attach_files(doc: Any) -> dict[str, str]:
 			pluck="name",
 		)
 		for old in olds:
-			delete_doc("File", old, ignore_permissions=True)
-		saved: Any = frappe.get_doc(
-			{
-				"doctype": "File",
-				"file_name": file_name,
-				"attached_to_doctype": doc.doctype,
-				"attached_to_name": doc.name,
-				"content": content,
-				"is_private": 1,
-			}
-		).insert(ignore_permissions=True)
+			frappe.delete_doc("File", old, ignore_permissions=True)
+		saved: File = cast(
+			"File",
+			frappe.get_doc(
+				{
+					"doctype": "File",
+					"file_name": file_name,
+					"attached_to_doctype": doc.doctype,
+					"attached_to_name": doc.name,
+					"content": content,
+					"is_private": 1,
+				}
+			).insert(ignore_permissions=True),
+		)
 		urls[file_name] = str(saved.file_url)
 	return urls
 
@@ -509,7 +539,7 @@ def describe(e: t.Entry) -> str:
 	return "".join(parts)
 
 
-def make_drafts(doc: Any) -> dict[str, str | None]:
+def make_drafts(doc: ScopeofWork) -> dict[str, str | None]:
 	"""A draft Quotation (one line per charged item, named by ID) and, for a Customer, a draft Contract linked to
 	it. Both stay drafts for the operator; nothing is submitted. Refuses if either already exists."""
 	if doc.quotation or doc.contract:
@@ -592,7 +622,7 @@ def chosen_tasks(tree: t.Tree) -> dict[str, str]:
 	return out
 
 
-def make_project(doc: Any) -> str:
+def make_project(doc: ScopeofWork) -> str:
 	"""A Project with one Task per item the client accepted, each depending on its prerequisites' Tasks, tagged
 	with its stack component. Only for an Accepted scope; refuses if the scope already has a Project."""
 	if doc.status != "Accepted":
@@ -613,7 +643,7 @@ def make_project(doc: Any) -> str:
 			"expected_start_date": today(),
 		}
 	).insert()
-	add_tag = cast("Callable[..., Any]", import_module("frappe.desk.doctype.tag.tag").add_tag)
+	add_tag = cast("Callable[..., object]", import_module("frappe.desk.doctype.tag.tag").add_tag)
 
 	tasks: dict[str, str] = {}
 	for e in tree.ordered():
@@ -639,7 +669,7 @@ def make_project(doc: Any) -> str:
 	return str(project.name)
 
 
-def make_subscription(doc: Any, start_date: str | None = None) -> str:
+def make_subscription(doc: ScopeofWork, start_date: str | None = None) -> str:
 	"""One Subscription for the accepted per-month items, its invoices left as drafts. Only for an Accepted scope
 	for a Customer, with every per-month item priced."""
 	if doc.status != "Accepted":
@@ -656,7 +686,7 @@ def make_subscription(doc: Any, start_date: str | None = None) -> str:
 	unpriced = [e.id for e in monthly if not e.rate]
 	if unpriced:
 		frappe.throw(_("Price {0} first.").format(", ".join(unpriced)))
-	plans: list[dict[str, Any]] = []
+	plans: list[dict[str, object]] = []
 	for e in monthly:
 		code = by_id[e.id].item_code
 		rate = float(e.rate or 0)
@@ -708,7 +738,7 @@ def make_subscription(doc: Any, start_date: str | None = None) -> str:
 # ---- the client's page
 
 
-def share_with_client(doc: Any) -> str:
+def share_with_client(doc: ScopeofWork) -> str:
 	"""Give the scope a fresh client key (any earlier link stops working) and return the page's address."""
 	key = frappe.generate_hash(length=32)
 	link = get_url(f"/scope?key={key}")
@@ -716,11 +746,11 @@ def share_with_client(doc: Any) -> str:
 	return link
 
 
-def revoke_client_link(doc: Any) -> None:
+def revoke_client_link(doc: ScopeofWork) -> None:
 	doc.db_set({"client_key": None, "client_link": None})
 
 
-def apply_client_choice(doc: Any, ids: list[str]) -> list[str]:
+def apply_client_choice(doc: ScopeofWork, ids: list[str]) -> list[str]:
 	"""Set Opted in from the client's ticks. Only items the client may choose change (not required, later,
 	delivered or withdrawn ones); the tree's own checks then refuse a choice that breaks a prerequisite.
 	Returns the IDs now opted in."""

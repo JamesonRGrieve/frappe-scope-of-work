@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, Literal, TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 FIELDS = ("name", "stack", "rate", "charge", "requires", "any_of", "delivers", "acceptance", "note", "withdrawn")
 
@@ -33,22 +33,20 @@ REWORDED: tuple[Literal["delivers", "acceptance", "note"], ...] = ("delivers", "
 
 def snapshot_row(row: object) -> SnapshotRow:
 	"""The parts of a scope row the client sees, in a form that compares cleanly."""
-	get: Callable[..., Any] = (
-		cast("dict[str, Any]", row).get
-		if isinstance(row, dict)
-		else lambda key, default=None: getattr(row, key, default)
+	get: Callable[[str], object] = (
+		cast("dict[str, object]", row).get if isinstance(row, dict) else lambda key: getattr(row, key, None)
 	)
 	return {
-		"id": get("scope_id"),
-		"name": get("item_name") or "",
-		"stack": get("stack") or "",
-		"rate": float(get("rate") or 0),
-		"charge": get("charge") or "",
-		"requires": get("requires") or "",
-		"any_of": get("any_of") or "",
-		"delivers": (get("delivers") or "").strip(),
-		"acceptance": (get("acceptance") or "").strip(),
-		"note": (get("note") or "").strip(),
+		"id": cast("str", get("scope_id")),
+		"name": cast("str", get("item_name") or ""),
+		"stack": cast("str", get("stack") or ""),
+		"rate": float(cast("float", get("rate") or 0)),
+		"charge": cast("str", get("charge") or ""),
+		"requires": cast("str", get("requires") or ""),
+		"any_of": cast("str", get("any_of") or ""),
+		"delivers": cast("str", get("delivers") or "").strip(),
+		"acceptance": cast("str", get("acceptance") or "").strip(),
+		"note": cast("str", get("note") or "").strip(),
 		"later": bool(get("later")),
 		"opted_in": bool(get("opted_in")),
 		"withdrawn": bool(get("withdrawn")),

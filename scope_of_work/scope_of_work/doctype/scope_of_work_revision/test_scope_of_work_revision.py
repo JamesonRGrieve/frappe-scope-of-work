@@ -26,7 +26,7 @@ class TestScopeofWorkRevision(ScopeTestCase):
 		)
 		self.assertEqual((revision.scope, revision.revision), (doc.name, 1))
 		self.assertEqual(revision.name, f"{doc.name}-R1")
-		self.assertIn(doc.title, revision.document)
+		self.assertIn(doc.title, cast("str", revision.document))
 		self.assertEqual(doc.revision, 1)
 		with self.assertRaises(frappe.ValidationError):
 			scope.record_revision(doc)  # nothing has changed since revision 1

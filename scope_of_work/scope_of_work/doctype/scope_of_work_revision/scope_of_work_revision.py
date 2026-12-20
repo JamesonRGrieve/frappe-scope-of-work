@@ -30,7 +30,7 @@ class ScopeofWorkRevision(Document):
 
 	def onload(self) -> None:
 		# The form shows the snapshot as a table (scope_of_work_revision.js); the JSON stays in a collapsed section.
-		currency = frappe.db.get_value("Scope of Work", self.scope, "currency") or ""
+		currency = cast("str", frappe.db.get_value("Scope of Work", self.scope, "currency") or "")
 		self.set_onload("items_table", items_table(self.snapshot, currency))
 
 
@@ -42,12 +42,12 @@ def items_table(snapshot: str | None, currency: str) -> str:
 	"""The rows as sent, as a read-only HTML table for staff. Every value is escaped; a snapshot that is not a list
 	of rows (refused on save, but read defensively) shows a line saying so instead."""
 	try:
-		rows = json.loads(snapshot or "")
+		rows: object = json.loads(snapshot or "")
 	except ValueError:
 		rows = None
-	if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+	if not isinstance(rows, list) or not all(isinstance(row, dict) for row in cast("list[object]", rows)):
 		return f"<p>{escape_html(_('This snapshot cannot be shown as a table.'))}</p>"
-	body = []
+	body: list[str] = []
 	for row in cast("list[revisions.SnapshotRow]", rows):
 		needs = ", ".join(p for p in (row.get("requires"), row.get("any_of") and f"one of {row['any_of']}") if p)
 		if row.get("is_choice_group"):
@@ -72,11 +72,13 @@ def check_snapshot(snapshot: str | None) -> None:
 	row's keys as revisions.snapshot_row gives them. Anything else would break every later reading of the scope
 	(the form's drawing, the client page, the PDF), so it is refused here, where it is written."""
 	try:
-		rows = json.loads(snapshot or "")
+		rows: object = json.loads(snapshot or "")
 	except ValueError:
 		rows = None
 	needed = set(revisions.snapshot_row({}))
-	if not isinstance(rows, list) or not all(isinstance(row, dict) and needed <= row.keys() for row in rows):
+	if not isinstance(rows, list) or not all(
+		isinstance(row, dict) and needed <= cast("dict[str, object]", row).keys() for row in cast("list[object]", rows)
+	):
 		frappe.throw(
 			_(
 				"A revision's snapshot must be a list of scope rows, each with {0}. Use the scope's Record Revision."

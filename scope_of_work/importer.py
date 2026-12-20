@@ -31,14 +31,89 @@ Group is created if missing and its letter, colour and order are set.
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 import frappe
 from frappe import _
+from frappe.defaults import get_user_default
 from scope_of_work import tree as t
 
 
-def import_scope(data: dict[str, Any]) -> str:
+class StackRule(TypedDict):
+	"""Another stack component to propose when the scope includes an item built on `when`."""
+
+	when: str
+	use: str
+
+
+class ImportBranch(TypedDict):
+	"""One branch of the file: its letter, label and, optionally, colour, order and Item Group."""
+
+	letter: str
+	name: str
+	item_group: NotRequired[str]
+	colour: NotRequired[str]
+	order: NotRequired[int]
+
+
+class ImportItem(TypedDict):
+	"""One catalogue item of the file; every key but `code`, `id`, `name` and `branch` is optional."""
+
+	code: str
+	id: str
+	name: str
+	branch: str
+	stack: NotRequired[str]
+	requires: NotRequired[list[str]]
+	any_of: NotRequired[list[str]]
+	is_choice: NotRequired[bool]
+	choice_of: NotRequired[str]
+	later: NotRequired[bool]
+	required: NotRequired[bool]
+	charge: NotRequired[str]
+	delivers: NotRequired[list[str]]
+	acceptance: NotRequired[str]
+	note: NotRequired[str]
+	provides: NotRequired[str]
+	requested: NotRequired[bool]
+	recommended: NotRequired[bool]
+	reason: NotRequired[str]
+	opted_in: NotRequired[bool]
+	default_option: NotRequired[bool]
+	stack_rules: NotRequired[list[StackRule]]
+
+
+class ImportScope(TypedDict):
+	"""The client's scope of the file: `title` and `party` are required."""
+
+	title: str
+	party: str
+	party_type: NotRequired[Literal["Customer", "Lead", "Prospect"]]
+	prepared_for: NotRequired[str]
+	company: NotRequired[str]
+	price_list: NotRequired[str]
+	date: NotRequired[str]
+	intro: NotRequired[str]
+	provides_general: NotRequired[str]
+	exclusions: NotRequired[list[str]]
+	assumptions: NotRequired[list[str]]
+	changes: NotRequired[list[str]]
+	open_points: NotRequired[list[str]]
+	payment_terms: NotRequired[str]
+	signatory: NotRequired[str]
+
+
+class ImportData(TypedDict):
+	"""The whole JSON document (shape above)."""
+
+	branches: list[ImportBranch]
+	items: list[ImportItem]
+	scope: ImportScope
+	parent_item_group: NotRequired[str]
+	uom: NotRequired[str]
+
+
+def import_scope(data: ImportData) -> str:
 	items = data["items"]
 	by_id = {item["id"]: item for item in items}
 	groups = {
@@ -48,7 +123,7 @@ def import_scope(data: dict[str, Any]) -> str:
 		if item["branch"] not in groups:
 			frappe.throw(_("{0} is in branch {1}, which the file does not define.").format(item["id"], item["branch"]))
 	uom = data.get("uom") or "Nos"
-	components = {item["stack"] for item in items if item.get("stack")}
+	components = {stack for item in items if (stack := item.get("stack"))}
 	for item in items:
 		for rule in item.get("stack_rules") or []:
 			components |= {rule["when"], rule["use"]}
@@ -65,7 +140,7 @@ def import_scope(data: dict[str, Any]) -> str:
 			"party_type": scope.get("party_type") or "Customer",
 			"party": scope["party"],
 			"prepared_for": scope.get("prepared_for"),
-			"company": scope.get("company") or frappe.defaults.get_user_default("Company"),
+			"company": scope.get("company") or get_user_default("Company"),
 			"price_list": scope.get("price_list")
 			or frappe.db.get_single_value("Selling Settings", "selling_price_list"),
 			"date": scope.get("date") or frappe.utils.today(),
@@ -77,7 +152,9 @@ def import_scope(data: dict[str, Any]) -> str:
 			"changes": "\n".join(scope.get("changes") or []),
 			"open_points": "\n".join(scope.get("open_points") or []),
 			"payment_terms": scope.get("payment_terms"),
-			"provides": [{"items": item["id"], "provides": item["provides"]} for item in items if item.get("provides")],
+			"provides": [
+				{"items": item["id"], "provides": provides} for item in items if (provides := item.get("provides"))
+			],
 			"items": [row(item, groups[item["branch"]]) for item in items],
 		}
 	)
@@ -85,18 +162,18 @@ def import_scope(data: dict[str, Any]) -> str:
 	return cast("str", doc.name)
 
 
-def prerequisites_first(items: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+def prerequisites_first(items: list[ImportItem], by_id: dict[str, ImportItem]) -> list[ImportItem]:
 	"""Items ordered so each comes after the items it links to (its prerequisites and its choice group)."""
-	done: dict[str, dict[str, Any]] = {}
+	done: dict[str, ImportItem] = {}
 
-	def visit(item: dict[str, Any], path: tuple[str, ...]) -> None:
+	def visit(item: ImportItem, path: tuple[str, ...]) -> None:
 		if item["id"] in done:
 			return
 		if item["id"] in path:
 			frappe.throw(_("Prerequisites go round in a circle at {0}.").format(item["id"]))
 		links = list(item.get("requires") or []) + list(item.get("any_of") or [])
-		if item.get("choice_of"):
-			links.append(item["choice_of"])
+		if choice_of := item.get("choice_of"):
+			links.append(choice_of)
 		for eid in links:
 			if eid not in by_id:
 				frappe.throw(_("{0} requires {1}, which is not in the file.").format(item["id"], eid))
@@ -108,7 +185,7 @@ def prerequisites_first(items: list[dict[str, Any]], by_id: dict[str, dict[str, 
 	return list(done.values())
 
 
-def row(item: dict[str, Any], group: str) -> dict[str, Any]:
+def row(item: ImportItem, group: str) -> dict[str, object]:
 	return {
 		"scope_id": item["id"],
 		"item_code": item["code"],
@@ -133,7 +210,7 @@ def row(item: dict[str, Any], group: str) -> dict[str, Any]:
 	}
 
 
-def ensure_branch(branch: dict[str, Any], parent: str) -> str:
+def ensure_branch(branch: ImportBranch, parent: str) -> str:
 	name = branch.get("item_group") or branch["name"]
 	if not frappe.db.exists("Item Group", name):
 		frappe.get_doc({"doctype": "Item Group", "item_group_name": name, "parent_item_group": parent}).insert()
@@ -150,7 +227,7 @@ def ensure_branch(branch: dict[str, Any], parent: str) -> str:
 	return name
 
 
-def ensure_item(item: dict[str, Any], by_id: dict[str, dict[str, Any]], group: str, uom: str) -> None:
+def ensure_item(item: ImportItem, by_id: dict[str, ImportItem], group: str, uom: str) -> None:
 	if frappe.db.exists("Item", item["code"]):
 		return
 
@@ -169,7 +246,7 @@ def ensure_item(item: dict[str, Any], by_id: dict[str, dict[str, Any]], group: s
 			"is_sales_item": 0 if item.get("is_choice") else 1,
 			"scope_enabled": 1,
 			"scope_is_choice_group": int(bool(item.get("is_choice"))),
-			"scope_choice_group": code(item["choice_of"]) if item.get("choice_of") else None,
+			"scope_choice_group": code(choice_of) if (choice_of := item.get("choice_of")) else None,
 			"scope_later": int(bool(item.get("later"))),
 			"scope_required": int(bool(item.get("required"))),
 			"scope_charge": item.get("charge") or t.ONE_TIME,

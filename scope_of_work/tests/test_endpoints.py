@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Any
+from typing import TYPE_CHECKING, cast
 from urllib.parse import parse_qsl, urlsplit
 
 import frappe
@@ -17,6 +17,11 @@ from frappe.website.serve import get_response
 from scope_of_work import scope
 from scope_of_work.tests.test_scope import LATER, OWN, STORE, ScopeTestCase
 
+if TYPE_CHECKING:
+	from werkzeug.wrappers import Response
+
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
+
 OK = 200
 
 
@@ -24,7 +29,7 @@ LOCALS = ("request", "request_ip", "form_dict", "response")
 
 
 @contextmanager
-def a_request(path: str, form: dict[str, Any]) -> Generator[None]:
+def a_request(path: str, form: dict[str, object]) -> Generator[None]:
 	"""A GET of `path` for the length of the block. Leaving a request on frappe.local would make every later
 	test run as if inside it (rate limits count against it, for one), so the earlier locals come back after."""
 	missing = object()
@@ -48,23 +53,23 @@ def get_page(path: str) -> tuple[int, str]:
 	frappe.set_user("Guest")
 	try:
 		with a_request(path, dict(parse_qsl(urlsplit(path).query))):
-			response = get_response(urlsplit(path).path)
+			response: Response = get_response(urlsplit(path).path)
 		return response.status_code, response.get_data(as_text=True)
 	finally:
 		frappe.set_user("Administrator")
 
 
-def call_api(method: str, **args: Any) -> tuple[int, Any]:
+def call_api(method: str, **args: object) -> tuple[int, object]:
 	"""(status, message) of a GET of /api/method/<method> through Frappe's API handler."""
 	from frappe import api
 
 	with a_request(f"/api/method/{method}", args):
-		response = api.handle(frappe.local.request)
+		response: Response = api.handle(frappe.local.request)
 	return response.status_code, json.loads(response.get_data(as_text=True)).get("message")
 
 
 class Endpoints(ScopeTestCase):
-	def sent_scope(self) -> Any:
+	def sent_scope(self) -> ScopeofWork:
 		"""A scope as it is in use: sent once (a recorded revision), changed since, and shared with the client."""
 		doc = self.new_scope()
 		scope.add_items(doc, [STORE, LATER], requested=True)
@@ -87,7 +92,7 @@ class Endpoints(ScopeTestCase):
 		doc = self.sent_scope()
 		status, message = call_api("scope_of_work.api.preview", name=doc.name)
 		self.assertEqual(status, OK)
-		self.assertTrue(message.startswith("<svg"))
+		self.assertTrue(cast("str", message).startswith("<svg"))
 
 	def test_what_record_revision_writes_passes_the_check(self) -> None:
 		from scope_of_work.scope_of_work.doctype.scope_of_work_revision.scope_of_work_revision import check_snapshot
@@ -98,7 +103,7 @@ class Endpoints(ScopeTestCase):
 		)
 		self.assertEqual(len(stored), 1)
 		check_snapshot(stored[0].snapshot)  # a revision already on a site, re-checked as stored
-		frappe.get_doc("Scope of Work Revision", stored[0].name).save()  # and saved again unchanged
+		frappe.get_doc("Scope of Work Revision", cast("str", stored[0].name)).save()  # and saved again unchanged
 		self.assertEqual(scope.revision_state(doc)[:2], (2, True), "the scope has changed since it was sent")
 
 	def test_the_revision_form_shows_the_items_as_a_table(self) -> None:
@@ -108,12 +113,12 @@ class Endpoints(ScopeTestCase):
 		name = frappe.get_all("Scope of Work Revision", filters={"scope": doc.name}, pluck="name")[0]
 		revision = frappe.get_doc("Scope of Work Revision", name)
 		revision.run_method("onload")
-		table = revision.get_onload().items_table
+		table = cast("str", revision.get_onload().items_table)
 		self.assertIn("<th>Built on</th>", table)
 		self.assertIn(f"{doc.currency} 5,000.00", table, "the store as it was sent, before its price changed")
 		self.assertNotIn('"id"', table, "no raw JSON")
 
-		def row(**values: Any) -> dict[str, Any]:
+		def row(**values: object) -> dict[str, object]:
 			return {"id": "W1", "name": "Site <b>", "rate": 0, **values}
 
 		rows = [

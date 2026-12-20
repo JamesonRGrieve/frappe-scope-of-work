@@ -7,15 +7,32 @@ customer, UOM), which a fresh bench does not have."""
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 import frappe
 from erpnext.tests.utils import ERPNextTestSuite
 from scope_of_work import scope
 
 if TYPE_CHECKING:
+	from scope_of_work.core_fields import ScopeItem
 	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
 	from scope_of_work.scope_of_work.doctype.scope_of_work_item.scope_of_work_item import ScopeofWorkItem
+	from scope_of_work.scope_of_work.doctype.scope_of_work_revision.scope_of_work_revision import (
+		ScopeofWorkRevision,
+	)
+
+
+class DependsOn(Protocol):
+	"""A Task's dependency row."""
+
+	task: str
+
+
+class TaskDoc(Protocol):
+	"""The part of a Task these tests read."""
+
+	depends_on: list[DependsOn]
+
 
 COMPANY = "_Test Company"
 CUSTOMER = "_Test Customer"
@@ -40,12 +57,12 @@ FILES = "_Test SOW Files"
 PRICES = {OWN: 4000, HOSTED: 150, FOUNDATION: 6000, SITE: 2500, STORE: 5000}
 
 
-def ensure(doctype: str, name: str, values: dict[str, Any]) -> None:
+def ensure(doctype: str, name: str, values: dict[str, object]) -> None:
 	if not frappe.db.exists(doctype, name):
 		frappe.get_doc({"doctype": doctype, **values}).insert(ignore_permissions=True)
 
 
-def catalogue(code: str, group: str, requires: tuple[str, ...] = (), **values: Any) -> None:
+def catalogue(code: str, group: str, requires: tuple[str, ...] = (), **values: object) -> None:
 	if frappe.db.exists("Item", code):
 		frappe.delete_doc("Item", code, force=True, ignore_permissions=True)
 	frappe.get_doc(
@@ -256,7 +273,7 @@ class SentScope(ScopeTestCase):
 
 
 class Drafts(ScopeTestCase):
-	def opted_scope(self, **kwargs: Any) -> ScopeofWork:
+	def opted_scope(self, **kwargs: str) -> ScopeofWork:
 		doc = self.new_scope(**kwargs)
 		scope.add_items(doc, [STORE], requested=True)
 		self.rows(doc)[OWN].default_option = 1
@@ -283,8 +300,8 @@ class Drafts(ScopeTestCase):
 		)
 		# has_alternative_item is set by ERPNext on submit only; a draft keeps the alternatives by position.
 		self.assertEqual(quotation.net_total, 4000 + 6000 + 2500 + 0 + 5000, "the alternative is left out of the total")
-		self.assertIn("Acceptance:", quotation.items[2].description)
-		self.assertIn("<b>Built on:</b> WordPress", quotation.items[3].description)
+		self.assertIn("Acceptance:", cast("str", quotation.items[2].description))
+		self.assertIn("<b>Built on:</b> WordPress", cast("str", quotation.items[3].description))
 		contract = frappe.get_doc("Contract", cast("str", made["contract"]))
 		self.assertEqual(contract.docstatus, 0)
 		self.assertEqual((contract.document_type, contract.document_name), ("Quotation", quotation.name))
@@ -294,8 +311,13 @@ class Drafts(ScopeTestCase):
 		)
 		doc.reload()
 		self.assertEqual((doc.quotation, doc.contract), (quotation.name, contract.name))
-		files = frappe.get_all(
-			"File", filters={"attached_to_doctype": "Scope of Work", "attached_to_name": doc.name}, pluck="file_name"
+		files = cast(
+			"list[str]",
+			frappe.get_all(
+				"File",
+				filters={"attached_to_doctype": "Scope of Work", "attached_to_name": doc.name},
+				pluck="file_name",
+			),
 		)
 		self.assertEqual(
 			sorted(files), sorted([f"{doc.name} scope.md", f"{doc.name} scope.pdf", f"{doc.name} tree.svg"])
@@ -307,7 +329,7 @@ class Drafts(ScopeTestCase):
 		lead = frappe.get_doc(
 			{"doctype": "Lead", "lead_name": "SOW Test Lead", "company_name": "SOW Test Shop"}
 		).insert(ignore_permissions=True)
-		doc = self.opted_scope(party_type="Lead", party=lead.name)
+		doc = self.opted_scope(party_type="Lead", party=cast("str", lead.name))
 		self.assertEqual(doc.prepared_for, "SOW Test Shop")
 		made = scope.make_drafts(doc)
 		self.assertIsNone(made["contract"])
@@ -329,7 +351,7 @@ class Import(ScopeTestCase):
 		for code in codes:
 			if frappe.db.exists("Item", code):
 				frappe.delete_doc("Item", code, force=True, ignore_permissions=True)
-		data = {
+		data: importer.ImportData = {
 			"uom": "_Test UOM",
 			"branches": [
 				{"letter": "H", "name": "Hosting", "item_group": GROUPS["H"], "order": 0},
@@ -397,14 +419,14 @@ class Import(ScopeTestCase):
 		self.assertTrue(frappe.db.exists("Scope Stack Component", "Matomo"), "a new component is created")
 		self.assertEqual(frappe.db.get_value("Item", codes[4], "scope_stack"), "Matomo")
 		self.assertEqual([(p.items, p.provides) for p in doc.provides], [("W7", "The domain.")])
-		later = frappe.get_doc("Item", codes[5])
+		later = cast("ScopeItem", frappe.get_doc("Item", codes[5]))
 		self.assertEqual([(r.requirement, r.any_of) for r in later.scope_requires], [(codes[4], 1), (codes[3], 1)])
 		self.assertEqual(frappe.db.get_value("Item", codes[1], "scope_choice_group"), codes[0])
 		scope.add_items(doc, [SITE])
 		self.assertEqual(self.rows(doc)[SITE].scope_id, "W8", "new items take the next free number after imported IDs")
 
 
-def accepted_scope(case: ScopeTestCase, monthly: bool = False) -> Any:
+def accepted_scope(case: ScopeTestCase, monthly: bool = False) -> ScopeofWork:
 	"""Store requested, its tree opted in, hosting by the per-month option when asked, status Accepted."""
 	doc = case.new_scope()
 	scope.add_items(doc, [STORE], requested=True)
@@ -486,8 +508,8 @@ class Revisions(ScopeTestCase):
 		sent = scope.t.markdown(scope.build(doc))
 		self.assertIn("**Revision:** 2\n", sent)
 		self.assertIn("## 1. Changes since revision 1", sent)
-		stored = frappe.get_doc("Scope of Work Revision", f"{doc.name}-R2")
-		self.assertIn("Changes since revision 1", stored.document)
+		stored = cast("ScopeofWorkRevision", frappe.get_doc("Scope of Work Revision", f"{doc.name}-R2"))
+		self.assertIn("Changes since revision 1", cast("str", stored.document))
 		with self.assertRaises(frappe.ValidationError):
 			scope.record_revision(doc)
 
@@ -513,14 +535,15 @@ class Delivery(ScopeTestCase):
 		doc = accepted_scope(self)
 		name = scope.make_project(doc)
 		tasks = {
-			t.subject.split()[0]: t
+			cast("str", t.subject).split()[0]: t
 			for t in frappe.get_all("Task", filters={"project": name}, fields=["name", "subject", "_user_tags"])
 		}
 		self.assertEqual(sorted(tasks), ["F1", "H1a", "I1", "W1", "W2"])
-		store = frappe.get_doc("Task", tasks["W2"].name)
-		self.assertEqual(sorted(d.task for d in store.depends_on), sorted([tasks["W1"].name, tasks["I1"].name]))
-		root = frappe.get_doc("Task", tasks["F1"].name)
-		self.assertEqual([d.task for d in root.depends_on], [tasks["H1a"].name], "the group maps to its chosen option")
+		names = {key: cast("str", row.name) for key, row in tasks.items()}
+		store = cast("TaskDoc", frappe.get_doc("Task", names["W2"]))
+		self.assertEqual(sorted(d.task for d in store.depends_on), sorted([names["W1"], names["I1"]]))
+		root = cast("TaskDoc", frappe.get_doc("Task", names["F1"]))
+		self.assertEqual([d.task for d in root.depends_on], [names["H1a"]], "the group maps to its chosen option")
 		self.assertIn("WordPress", tasks["W1"]._user_tags or "")
 		with self.assertRaises(frappe.ValidationError):
 			scope.make_project(doc)
@@ -561,15 +584,16 @@ class ClientPage(ScopeTestCase):
 		link = scope.share_with_client(doc)
 		doc.reload()
 		self.assertTrue(link.endswith(f"/scope?key={doc.client_key}"))
-		frappe.form_dict.key = doc.client_key
+		frappe.form_dict.key = cast("str", doc.client_key)
 		context = page.get_context(frappe._dict())
 		self.assertEqual(context.title, "Retail Platform")
-		self.assertEqual([i["id"] for i in context["items"]][:4], ["H1", "H1a", "H1b", "F1"])
-		self.assertTrue(next(i for i in context["items"] if i["id"] == "W2")["requested"])
-		branches = [i["branch"] for i in context["items"]]
+		page_items = cast("list[dict[str, object]]", context["items"])
+		self.assertEqual([i["id"] for i in page_items][:4], ["H1", "H1a", "H1b", "F1"])
+		self.assertTrue(next(i for i in page_items if i["id"] == "W2")["requested"])
+		branches = [i["branch"] for i in page_items]
 		runs = [b for n, b in enumerate(branches) if n == 0 or branches[n - 1] != b]
 		self.assertEqual(len(runs), len(set(runs)), "each branch is one block on the client page")
-		self.assertEqual(next(i for i in context["items"] if i["id"] == "W2")["meta"], "needs W1, I1")
+		self.assertEqual(next(i for i in page_items if i["id"] == "W2")["meta"], "needs W1, I1")
 		opt_in = api.client_opt_in.__wrapped__
 		with self.assertRaises(frappe.ValidationError):
 			opt_in(doc.client_key, json.dumps(["W2"]))  # W2 without W1 and I1
@@ -597,10 +621,14 @@ class ClientPage(ScopeTestCase):
 
 
 class FakeResponse:
-	def __init__(self, status: int, content: bytes = b"", data: Any = None) -> None:
-		self.status_code, self.content, self._data = status, content, data
+	"""A Nextcloud answer: the status, the body, and the OCS `data` its JSON wraps."""
 
-	def json(self) -> Any:
+	def __init__(self, status: int, content: bytes = b"", data: object = None) -> None:
+		self.status_code: int = status
+		self.content: bytes = content
+		self._data: object = data
+
+	def json(self) -> dict[str, dict[str, object]]:
 		return {"ocs": {"data": self._data}}
 
 
@@ -612,10 +640,10 @@ class FakeNextcloud:
 		self.calls: list[tuple[str, str]] = []
 		self.files: dict[str, bytes] = {}
 		self.folders: set[str] = set()
-		self.shares: list[dict[str, Any]] = []
+		self.shares: list[dict[str, str | int]] = []
 		self.auth: tuple[str, str] | None = None
 
-	def request(self, method: str, url: str, timeout: int, **kwargs: Any) -> FakeResponse:
+	def request(self, method: str, url: str, timeout: int, **kwargs: object) -> FakeResponse:
 		self.calls.append((method, url))
 		if "/remote.php/dav/files/" in url:
 			path = url.split("/remote.php/dav/files/", 1)[1].split("/", 1)[1]
@@ -624,17 +652,17 @@ class FakeNextcloud:
 				self.folders.add(path)
 				return FakeResponse(status)
 			if method == "PUT":
-				self.files[path] = kwargs["data"]
+				self.files[path] = cast("bytes", kwargs["data"])
 				return FakeResponse(201)
 			if method == "PROPFIND":
 				size = len(self.files[path])
 				body = f'<d:multistatus xmlns:d="DAV:"><d:response><d:propstat><d:prop><d:getcontentlength>{size}</d:getcontentlength></d:prop></d:propstat></d:response></d:multistatus>'
 				return FakeResponse(207, body.encode())
 		if method == "GET":
-			path = kwargs["params"]["path"]
+			path = cast("dict[str, str]", kwargs["params"])["path"]
 			return FakeResponse(200, data=[s for s in self.shares if s["path"] == path])
 		if method == "POST":
-			data = kwargs["data"]
+			data = cast("dict[str, str | int]", kwargs["data"])
 			self.shares.append({"path": data["path"], "share_type": data["shareType"], "share_with": data["shareWith"]})
 			return FakeResponse(200, data={})
 		return FakeResponse(500)

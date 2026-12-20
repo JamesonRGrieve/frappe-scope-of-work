@@ -6,7 +6,7 @@ from the test's insert never lets it through."""
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, cast
 
 import frappe
 from scope_of_work import api, scope
@@ -21,8 +21,15 @@ from scope_of_work.tests.test_scope import (
 	accepted_scope,
 )
 
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
+
 OUTSIDER_USER = "sow-outsider@example.com"
 PLANNER_USER = "sow-planner@example.com"
+
+
+def name_of(doc: ScopeofWork) -> str:
+	return cast("str", doc.name)
 
 
 def user(email: str, roles: tuple[str, ...]) -> str:
@@ -44,7 +51,7 @@ class ApiTestCase(ScopeTestCase):
 		frappe.set_user("Administrator")
 		frappe.local.response = frappe._dict()
 
-	def opened(self) -> Any:
+	def opened(self) -> ScopeofWork:
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
@@ -55,34 +62,34 @@ class ApiTestCase(ScopeTestCase):
 class Allowed(ApiTestCase):
 	def test_editing_methods_save_the_scope(self) -> None:
 		doc = self.opened()
-		self.assertEqual(api.add_items(doc.name, json.dumps([STORE]), requested=1), ["I1", "W2"])
-		self.assertEqual(api.add_items(doc.name, [FOUNDATION], recommended="1"), [])
+		self.assertEqual(api.add_items(name_of(doc), json.dumps([STORE]), requested=1), ["I1", "W2"])
+		self.assertEqual(api.add_items(name_of(doc), [FOUNDATION], recommended=cast("int", "1")), [])
 		frappe.db.set_value(
-			"Scope of Work Item", self.rows(frappe.get_doc("Scope of Work", doc.name))[SITE].name, "rate", 1
+			"Scope of Work Item", self.rows(frappe.get_doc("Scope of Work", name_of(doc)))[SITE].name, "rate", 1
 		)
-		self.assertEqual(api.refresh_rates(doc.name), 1)
-		self.assertEqual(sorted(api.opt_in_highlights(doc.name)), ["F1", "H1a", "I1", "W1", "W2"])
-		saved = frappe.get_doc("Scope of Work", doc.name)
+		self.assertEqual(api.refresh_rates(name_of(doc)), 1)
+		self.assertEqual(sorted(api.opt_in_highlights(name_of(doc))), ["F1", "H1a", "I1", "W1", "W2"])
+		saved = cast("ScopeofWork", frappe.get_doc("Scope of Work", name_of(doc)))
 		self.assertTrue(self.rows(saved)[STORE].requested)
 		self.assertTrue(self.rows(saved)[FOUNDATION].recommended)
-		self.assertIn("<svg", api.preview(doc.name))
-		self.assertEqual(api.suggestions(doc.name)[0]["because"], ["W1"])
+		self.assertIn("<svg", api.preview(name_of(doc)))
+		self.assertEqual(api.suggestions(name_of(doc))[0]["because"], ["W1"])
 
 	def test_downloads(self) -> None:
 		doc = self.opened()
 		for kind, name, content_type in (
-			("svg", f"{doc.name} tree.svg", "image/svg+xml"),
-			("md", f"{doc.name} scope.md", "text/markdown"),
-			("pdf", f"{doc.name} scope.pdf", "application/pdf"),
+			("svg", f"{name_of(doc)} tree.svg", "image/svg+xml"),
+			("md", f"{name_of(doc)} scope.md", "text/markdown"),
+			("pdf", f"{name_of(doc)} scope.pdf", "application/pdf"),
 		):
-			api.download(doc.name, kind)
+			api.download(name_of(doc), kind)
 			self.assertEqual(
 				(frappe.response.filename, frappe.response.type, frappe.response.content_type),
 				(name, "download", content_type),
 			)
 			self.assertIsInstance(frappe.response.filecontent, bytes)
 		with self.assertRaises(frappe.ValidationError):
-			api.download(doc.name, "docx")
+			api.download(name_of(doc), "docx")
 
 	def test_documents_packages_revisions_and_links(self) -> None:
 		if frappe.db.exists("Scope Package", PACKAGE):
@@ -96,40 +103,40 @@ class Allowed(ApiTestCase):
 			}
 		).insert()
 		doc = self.opened()
-		self.assertEqual(api.add_package(doc.name, PACKAGE), ["I1", "W2"])
-		self.assertIn(f"{doc.name} tree.svg", api.attach_files(doc.name))
-		self.assertTrue(api.record_revision(doc.name).endswith("-R1"))
-		link = api.share_with_client(doc.name)
+		self.assertEqual(api.add_package(name_of(doc), PACKAGE), ["I1", "W2"])
+		self.assertIn(f"{name_of(doc)} tree.svg", api.attach_files(name_of(doc)))
+		self.assertTrue(api.record_revision(name_of(doc)).endswith("-R1"))
+		link = api.share_with_client(name_of(doc))
 		self.assertIn("/scope?key=", link)
-		api.revoke_client_link(doc.name)
-		self.assertIsNone(frappe.db.get_value("Scope of Work", doc.name, "client_key"))
+		api.revoke_client_link(name_of(doc))
+		self.assertIsNone(frappe.db.get_value("Scope of Work", name_of(doc), "client_key"))
 
 	def test_drafts_for_a_customer_and_a_lead(self) -> None:
 		doc = accepted_scope(self)
-		made = api.make_drafts(doc.name)
+		made = api.make_drafts(name_of(doc))
 		self.assertTrue(made["quotation"] and made["contract"])
 		lead = frappe.get_doc({"doctype": "Lead", "lead_name": "SOW Api Lead", "company_name": "SOW Api Shop"}).insert(
 			ignore_permissions=True
 		)
-		doc = self.new_scope(party_type="Lead", party=lead.name)
+		doc = self.new_scope(party_type="Lead", party=cast("str", lead.name))
 		scope.add_items(doc, [SITE])
 		self.rows(doc)[OWN].default_option = 1
 		doc.save()
-		self.assertIsNone(api.make_drafts(doc.name)["contract"])
+		self.assertIsNone(api.make_drafts(name_of(doc))["contract"])
 
 	def test_project_and_subscription(self) -> None:
 		doc = accepted_scope(self, monthly=True)
-		self.assertTrue(frappe.db.exists("Project", api.make_project(doc.name)))
-		self.assertTrue(frappe.db.exists("Subscription", api.make_subscription(doc.name, "2026-12-01")))
+		self.assertTrue(frappe.db.exists("Project", api.make_project(name_of(doc))))
+		self.assertTrue(frappe.db.exists("Subscription", api.make_subscription(name_of(doc), "2026-12-01")))
 
 	def test_filing_needs_the_settings(self) -> None:
 		doc = self.opened()
 		frappe.db.set_single_value("Scope of Work Settings", "nextcloud_url", "")
 		with self.assertRaises(frappe.ValidationError):
-			api.file_to_nextcloud(doc.name)
+			api.file_to_nextcloud(name_of(doc))
 
 	def test_import_takes_text_or_a_dict(self) -> None:
-		data = {
+		data: dict[str, object] = {
 			"branches": [{"letter": "W", "name": "Web", "item_group": "_Test SOW Web"}],
 			"items": [{"code": SITE, "id": "W1", "name": "Site", "branch": "W", "stack": "WordPress"}],
 			"scope": {"title": "Api import", "party": CUSTOMER, "company": "_Test Company"},
@@ -141,7 +148,7 @@ class Allowed(ApiTestCase):
 
 	def test_the_client_page_refuses_a_malformed_choice(self) -> None:
 		doc = self.opened()
-		key = api.share_with_client(doc.name)
+		key = api.share_with_client(name_of(doc))
 		# The message, not only the class: an earlier refusal (a dead link, a locked scope) is a ValidationError too.
 		with self.assertRaisesRegex(frappe.ValidationError, "Bad request"):
 			api.client_opt_in.__wrapped__(key.split("key=")[1], json.dumps({"W1": True}))
@@ -152,7 +159,7 @@ class Allowed(ApiTestCase):
 class Refused(ApiTestCase):
 	def test_a_user_without_access_is_refused_everywhere(self) -> None:
 		doc = self.opened()
-		name = doc.name
+		name = name_of(doc)
 		user(OUTSIDER_USER, ())
 		frappe.set_user(OUTSIDER_USER)
 		calls = [
@@ -184,4 +191,4 @@ class Refused(ApiTestCase):
 		user(PLANNER_USER, ("Sales User",))
 		frappe.set_user(PLANNER_USER)
 		with self.assertRaises(frappe.PermissionError):
-			api.add_items(doc.name, [STORE])
+			api.add_items(name_of(doc), [STORE])

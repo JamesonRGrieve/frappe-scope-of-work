@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import frappe
 from scope_of_work import scope
 from scope_of_work.tests.test_scope import SITE, ScopeTestCase
@@ -13,4 +15,6 @@ class TestScopeStackComponent(ScopeTestCase):
 		self.assertTrue(frappe.db.exists("Scope Stack Component", "WordPress"))
 		doc = self.new_scope()
 		scope.add_items(doc, [SITE])
-		self.assertEqual(frappe.get_doc("Scope Stack Component", self.rows(doc)[SITE].stack).name, "WordPress")
+		self.assertEqual(
+			frappe.get_doc("Scope Stack Component", cast("str", self.rows(doc)[SITE].stack)).name, "WordPress"
+		)

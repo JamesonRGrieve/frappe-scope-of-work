@@ -3,8 +3,9 @@
 
 from __future__ import annotations
 
-from importlib import import_module
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
+
+from markupsafe import Markup
 
 import frappe
 from scope_of_work import scope as sow
@@ -12,6 +13,9 @@ from scope_of_work import tree as t
 
 if TYPE_CHECKING:
 	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
+	from scope_of_work.scope_of_work.doctype.scope_of_work_settings.scope_of_work_settings import (
+		ScopeofWorkSettings,
+	)
 
 no_cache = 1
 LOCKED = ("Accepted", "Withdrawn")
@@ -39,18 +43,18 @@ def meta(e: t.Entry, requires: str) -> str:
 	return " · ".join(parts)
 
 
-def get_context(context: Any) -> Any:
+def get_context(context: frappe._dict[str, object]) -> frappe._dict[str, object]:
 	context.no_cache = 1
-	form_dict = cast("dict[str, Any]", frappe.form_dict)
-	doc: Any = find(cast("str | None", form_dict.get("key")))
+	form_dict = cast("dict[str, object]", frappe.form_dict)
+	doc = find(cast("str | None", form_dict.get("key")))
 	if doc is None:
 		context.missing = True
 		context.title = "Scope of work"
 		return context
 	tree = sow.build(doc)
-	settings: Any = frappe.get_cached_doc("Scope of Work Settings")
+	settings = cast("ScopeofWorkSettings", frappe.get_cached_doc("Scope of Work Settings"))
 	currency = str(doc.currency or "")
-	items: list[dict[str, Any]] = []
+	items: list[dict[str, object]] = []
 	order = {b.letter: n for n, b in enumerate(tree.scope.branches)}
 	ordered = tree.ordered()
 	position = {e.id: n for n, e in enumerate(ordered)}
@@ -113,7 +117,6 @@ def get_context(context: Any) -> Any:
 		}
 		for label, boxes in t.tiers(tree)
 	]
-	markup_cls: Any = import_module("markupsafe").Markup
 	context.update(
 		{
 			"title": doc.title,
@@ -123,7 +126,7 @@ def get_context(context: Any) -> Any:
 			"prepared_for": doc.prepared_for or sow.party_display(doc),
 			"company": doc.company,
 			"intro": settings.client_page_intro or "",
-			"drawing": markup_cls(t.svg(tree)),
+			"drawing": Markup(t.svg(tree)),
 			"items": items,
 			"currency": currency,
 			"locked": doc.status in LOCKED,

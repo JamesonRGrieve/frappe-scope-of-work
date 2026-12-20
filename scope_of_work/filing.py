@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Protocol, TypedDict, cast
 from urllib.parse import quote
 
 import frappe
 from frappe import _
 
 if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
 	from scope_of_work.scope_of_work.doctype.scope_of_work_settings.scope_of_work_settings import (
 		ScopeofWorkSettings,
 	)
@@ -26,19 +27,50 @@ class NextcloudError(Exception):
 	pass
 
 
+class HttpResponse(Protocol):
+	"""What the client reads of a response: `requests.Response` and the tests' fakes both have it."""
+
+	@property
+	def status_code(self) -> int: ...
+
+	@property
+	def content(self) -> bytes: ...
+
+	def json(self) -> dict[str, dict[str, object]]: ...
+
+
+class HttpSession(Protocol):
+	"""The part of `requests.Session` the client calls; tests replay Nextcloud with a fake of it."""
+
+	auth: tuple[str, str] | None
+
+	def request(self, method: str, url: str, timeout: int, **kwargs: object) -> HttpResponse: ...
+
+
+class Filed(TypedDict):
+	"""What `file_scope` reports: the folder, every file written, those newly attached to the card, the card."""
+
+	folder: str
+	files: list[str]
+	attached: list[str]
+	card: int | None
+
+
 class Nextcloud:
-	def __init__(self, base: str, user: str, password: str, session: Any = None) -> None:
+	"""One Nextcloud account: WebDAV for files, the OCS share API for Deck attachments."""
+
+	def __init__(self, base: str, user: str, password: str, session: HttpSession | None = None) -> None:
 		import requests
 
-		self.base = base.rstrip("/")
-		self.user = user
-		self.session = session or requests.Session()
+		self.base: str = base.rstrip("/")
+		self.user: str = user
+		self.session: HttpSession = session or cast("HttpSession", requests.Session())
 		self.session.auth = (user, password)
 
 	def dav(self, path: str) -> str:
 		return f"{self.base}/remote.php/dav/files/{quote(self.user)}/{quote(path.strip('/'))}"
 
-	def request(self, method: str, url: str, ok: tuple[int, ...], **kwargs: Any) -> Any:
+	def request(self, method: str, url: str, ok: tuple[int, ...], **kwargs: object) -> HttpResponse:
 		response = self.session.request(method, url, timeout=TIMEOUT, **kwargs)
 		if response.status_code not in ok:
 			# Never echo the URL's credentials; the session holds them, not the URL.
@@ -61,7 +93,7 @@ class Nextcloud:
 			raise NextcloudError(f"no size reported for {path}")
 		return int(cast("str", length.text))
 
-	def ocs(self, method: str, **kwargs: Any) -> Any:
+	def ocs(self, method: str, **kwargs: object) -> list[dict[str, str | int]]:
 		response = self.request(
 			method,
 			f"{self.base}/ocs/v2.php/apps/files_sharing/api/v1/shares",
@@ -69,7 +101,7 @@ class Nextcloud:
 			headers={"OCS-APIRequest": "true", "Accept": "application/json"},
 			**kwargs,
 		)
-		return response.json()["ocs"]["data"]
+		return cast("list[dict[str, str | int]]", response.json()["ocs"]["data"])
 
 	def shared_with_card(self, path: str, card: int) -> bool:
 		shares = self.ocs("GET", params={"path": "/" + path.strip("/"), "reshares": "true"})
@@ -89,14 +121,14 @@ def card_id(value: str | None) -> int | None:
 	return int(match.group(1))
 
 
-def folder_for(doc: Any, settings: Any) -> str:
+def folder_for(doc: ScopeofWork, settings: ScopeofWorkSettings) -> str:
 	if doc.nextcloud_folder:
 		return doc.nextcloud_folder.strip("/")
 	client = re.sub(r'[\\/:*?"<>|]', "", (doc.prepared_for or doc.party or "").split(",")[0]).strip()
 	return "/".join(filter(None, [(settings.nextcloud_base_folder or "").strip("/"), client]))
 
 
-def client_from_settings(session: Any = None) -> Nextcloud:
+def client_from_settings(session: HttpSession | None = None) -> Nextcloud:
 	settings: ScopeofWorkSettings = cast("ScopeofWorkSettings", frappe.get_single("Scope of Work Settings"))
 	password = settings.get_password("nextcloud_password", raise_exception=False)
 	if not (settings.nextcloud_url and settings.nextcloud_user and password):
@@ -104,13 +136,13 @@ def client_from_settings(session: Any = None) -> Nextcloud:
 	return Nextcloud(settings.nextcloud_url, settings.nextcloud_user, password, session)
 
 
-def file_scope(doc: Any, nextcloud: Nextcloud | None = None) -> dict[str, Any]:
+def file_scope(doc: ScopeofWork, nextcloud: Nextcloud | None = None) -> Filed:
 	"""Write the three files, check each stored size, and attach each to the Deck card once (an existing
 	attachment is not duplicated). Returns the folder and what was attached."""
 	from scope_of_work import printing, scope
 	from scope_of_work import tree as t
 
-	settings = frappe.get_single("Scope of Work Settings")
+	settings = cast("ScopeofWorkSettings", frappe.get_single("Scope of Work Settings"))
 	nextcloud = nextcloud or client_from_settings()
 	tree = scope.build(doc)
 	files = {
@@ -121,7 +153,7 @@ def file_scope(doc: Any, nextcloud: Nextcloud | None = None) -> dict[str, Any]:
 	folder = folder_for(doc, settings)
 	nextcloud.make_folders(folder)
 	card = card_id(doc.deck_card)
-	attached = []
+	attached: list[str] = []
 	for name, content in files.items():
 		path = f"{folder}/{name}"
 		nextcloud.put(path, content)

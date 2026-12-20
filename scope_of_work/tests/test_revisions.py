@@ -11,7 +11,7 @@ from scope_of_work import tree as t
 from scope_of_work.revisions import SnapshotRow
 
 
-def row(scope_id: str, **values: Any) -> SnapshotRow:
+def row(scope_id: str, **values: object) -> SnapshotRow:
 	base = {
 		"scope_id": scope_id,
 		"item_name": f"Item {scope_id}",

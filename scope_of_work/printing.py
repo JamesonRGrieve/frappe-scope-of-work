@@ -5,13 +5,15 @@ format (and so the desk's Print and PDF) and by the PDF attached beside the Mark
 from __future__ import annotations
 
 import re
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import frappe
-from frappe.model.document import Document
 from frappe.utils import md_to_html
 from scope_of_work import scope
 from scope_of_work import tree as t
+
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
 
 PDF_NAME = "{name} scope.pdf"
 
@@ -33,7 +35,7 @@ STYLE = """
 """
 
 
-def html(doc: Document) -> str:
+def html(doc: ScopeofWork) -> str:
 	tree = scope.build(doc)
 	drawing = t.svg(tree)
 	drawing = re.sub(r'(<svg[^>]*?) width="\d+" height="\d+"', r"\1", drawing, count=1)
@@ -43,18 +45,15 @@ def html(doc: Document) -> str:
 
 def scope_html(name: str) -> str:
 	"""Jinja method for the print format."""
-	doc = frappe.get_doc("Scope of Work", name)
+	doc = cast("ScopeofWork", frappe.get_doc("Scope of Work", name))
 	doc.check_permission("read")
 	return html(doc)
 
 
-def pdf(doc: Document) -> bytes:
+def pdf(doc: ScopeofWork) -> bytes:
 	from frappe.utils.pdf import get_pdf
 
-	return cast(
-		"bytes",
-		get_pdf(
-			f"<html><head><meta charset='utf-8'></head><body>{html(doc)}</body></html>",
-			{"orientation": "Landscape", "page-size": "A4"},
-		),
+	return get_pdf(
+		f"<html><head><meta charset='utf-8'></head><body>{html(doc)}</body></html>",
+		{"orientation": "Landscape", "page-size": "A4"},
 	)

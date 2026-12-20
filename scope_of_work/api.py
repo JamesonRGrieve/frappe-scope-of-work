@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import frappe
 from frappe import _
@@ -13,6 +13,8 @@ from scope_of_work import scope
 from scope_of_work import tree as t
 
 if TYPE_CHECKING:
+	from scope_of_work.filing import Filed
+	from scope_of_work.importer import ImportData
 	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
 
 
@@ -87,13 +89,13 @@ def make_drafts(name: str) -> dict[str, str | None]:
 
 
 @frappe.whitelist(methods=["POST"])
-def import_scope(data: str | dict[str, Any]) -> str:
+def import_scope(data: str | dict[str, object]) -> str:
 	"""Import a scope from one JSON document (shape in importer.py). Needs Item and Item Group create rights for
 	new catalogue items, and Scope of Work create rights."""
 	from scope_of_work import importer
 
 	frappe.has_permission("Scope of Work", "create", throw=True)
-	return importer.import_scope(json.loads(data) if isinstance(data, str) else data)
+	return importer.import_scope(cast("ImportData", json.loads(data) if isinstance(data, str) else data))
 
 
 @frappe.whitelist()
@@ -105,7 +107,7 @@ def add_package(name: str, package: str) -> list[str]:
 
 
 @frappe.whitelist()
-def suggestions(name: str) -> list[dict[str, object]]:
+def suggestions(name: str) -> list[scope.Suggestion]:
 	return scope.suggestions(_scope(name, write=False))
 
 
@@ -128,7 +130,7 @@ def make_subscription(name: str, start_date: str | None = None) -> str:
 
 
 @frappe.whitelist()
-def file_to_nextcloud(name: str) -> dict[str, Any]:
+def file_to_nextcloud(name: str) -> Filed:
 	from scope_of_work import filing
 
 	return filing.file_scope(_scope(name))
@@ -155,7 +157,7 @@ def client_opt_in(key: str, ids: str) -> list[str]:
 		frappe.throw(_("This link is not valid any more."), frappe.PermissionError)
 	if doc.status in LOCKED:
 		frappe.throw(_("This scope is {0} and can no longer be changed here.").format(_(doc.status).lower()))
-	chosen = json.loads(ids)
-	if not isinstance(chosen, list) or not all(isinstance(i, str) for i in chosen):
+	chosen: object = json.loads(ids)
+	if not isinstance(chosen, list) or not all(isinstance(i, str) for i in cast("list[object]", chosen)):
 		frappe.throw(_("Bad request."))
-	return scope.apply_client_choice(doc, chosen)
+	return scope.apply_client_choice(doc, cast("list[str]", chosen))

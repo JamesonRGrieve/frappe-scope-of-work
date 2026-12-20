@@ -18,7 +18,8 @@ class DocField(Document):
 	documentation_url: DF.Data | None
 	fetch_from: DF.SmallText | None
 	fetch_if_empty: DF.Check
-	fieldname: DF.Data | None
+	# str, not the generated "Data | None": a field of a loaded Meta always has a fieldname (the docfield JSON just does not mark it reqd).
+	fieldname: str
 	fieldtype: DF.Literal['Autocomplete', 'Attach', 'Attach Image', 'Attachment Gallery', 'Barcode', 'Button', 'Check', 'Code', 'Color', 'Column Break', 'Currency', 'Data', 'Date', 'Datetime', 'Duration', 'Dynamic Link', 'Float', 'Fold', 'Geolocation', 'Heading', 'HTML', 'HTML Editor', 'Icon', 'Image', 'Int', 'JSON', 'Link', 'Long Text', 'Markdown Editor', 'Password', 'Percent', 'Phone', 'Read Only', 'Rating', 'Section Break', 'Select', 'Signature', 'Small Text', 'Tab Break', 'Table', 'Table MultiSelect', 'Text', 'Text Editor', 'Time', 'Vue Component']
 	hidden: DF.Check
 	hide_border: DF.Check

@@ -269,6 +269,8 @@ interface FrappeDialogOptions {
 	readonly fields: readonly FrappePromptField[];
 	readonly primary_action_label?: string;
 	readonly primary_action?: (values: FrappeDialogValues) => void;
+	/** ui/field_group.js:106: leaves the first field unfocused. */
+	readonly no_focus?: boolean;
 }
 
 interface FrappeDialog {
@@ -367,6 +369,9 @@ interface JQuery {
 	appendTo(target: JQuery | string | HTMLElement): JQuery;
 	prependTo(target: JQuery | string | HTMLElement): JQuery;
 	text(value: string | number): JQuery;
+	text(): string;
+	children(selector?: string): JQuery;
+	slice(start: number, end?: number): JQuery;
 	css(props: Readonly<Record<string, string | number>>): JQuery;
 	append(content: JQuery | string): JQuery;
 	prepend(content: JQuery | string): JQuery;
@@ -450,6 +455,8 @@ declare const frappe: {
 		with_doctype(doctype: string, callback?: () => void): Promise<void>;
 		get_new_doc(doctype: string, parent_doc?: FrappeDoc, parentfield?: string): FrappeDoc;
 		add_child(parent_doc: FrappeDoc, doctype: string, parentfield: string): FrappeDoc;
+		/** model/create_new.js:254: with two arguments, the second is the table's fieldname. */
+		add_child(parent_doc: FrappeDoc, parentfield: string): FrappeDoc;
 		set_value(doctype: string, name: string, fieldname: string, value: FrappeValue): Promise<void>;
 		clear_doc(doctype: string, name: string): void;
 	};

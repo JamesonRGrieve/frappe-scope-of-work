@@ -5,7 +5,6 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any, Literal
 
-from _typeshed import Incomplete
 
 from frappe.email.doctype.email_queue.email_queue import EmailQueue
 
@@ -14,14 +13,10 @@ type _Addresses = str | Sequence[str] | None
 def sendmail_to_system_managers(subject: str, content: str) -> None: ...
 def get_contact_list(txt: str, page_length: int = ..., extra_filters: str | None = ...) -> list[dict[str, Any]]: ...
 def get_recipient_avatars(emails: str) -> dict[str, Any]: ...
-def get_system_managers() -> Incomplete: ...
-def relink(name: str, reference_doctype: str | None = ..., reference_name: str | int | None = ...) -> Incomplete: ...
-def get_communication_doctype(
-	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: str | list[Any] | dict[str, Any]
-) -> Incomplete: ...
+def get_system_managers() -> list[str]: ...
 def sendmail(
 	recipients: _Addresses = ...,
-	sender: str = ...,
+	sender: str | None = ...,
 	subject: str = ...,
 	message: str = ...,
 	as_markdown: bool = ...,

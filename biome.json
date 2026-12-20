@@ -38,6 +38,18 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": [
+				"**/crm_form_script.js"
+			],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noUnusedVariables": "off"
+					}
+				}
+			}
 		}
 	]
 }

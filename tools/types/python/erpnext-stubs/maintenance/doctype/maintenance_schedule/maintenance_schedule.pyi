@@ -4,6 +4,7 @@ from erpnext.maintenance.doctype.maintenance_visit.maintenance_visit import Main
 from erpnext.maintenance.doctype.maintenance_schedule_detail.maintenance_schedule_detail import MaintenanceScheduleDetail
 from erpnext.maintenance.doctype.maintenance_schedule_item.maintenance_schedule_item import MaintenanceScheduleItem
 from erpnext.utilities.transaction_base import TransactionBase
+from frappe.model.document import Document
 from frappe.types import DF
 class MaintenanceSchedule(TransactionBase):
 	address_display: DF.TextEditor | None

@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
+from typing import cast
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -72,9 +74,9 @@ class ScopeofWork(Document):
 			self.prepared_for = scope.party_display(self)
 		for row in self.items:
 			if not row.branch:
-				row.branch = frappe.get_cached_value("Item", row.item_code, "item_group")
+				row.branch = cast("str | None", frappe.get_cached_value("Item", row.item_code, "item_group"))
 			if not row.item_name:
-				row.item_name = frappe.get_cached_value("Item", row.item_code, "item_name")
+				row.item_name = cast("str | None", frappe.get_cached_value("Item", row.item_code, "item_name"))
 		scope.apply_stack_rules(self)
 		self.keep_sent_ids()
 		scope.estimate(self, scope.build(self))

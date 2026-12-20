@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import json
+from typing import cast
 
 import frappe
 from frappe import _
@@ -47,7 +48,7 @@ def items_table(snapshot: str | None, currency: str) -> str:
 	if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
 		return f"<p>{escape_html(_('This snapshot cannot be shown as a table.'))}</p>"
 	body = []
-	for row in rows:
+	for row in cast("list[revisions.SnapshotRow]", rows):
 		needs = ", ".join(p for p in (row.get("requires"), row.get("any_of") and f"one of {row['any_of']}") if p)
 		if row.get("is_choice_group"):
 			price, state = "", _("choose one")

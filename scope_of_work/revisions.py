@@ -4,12 +4,34 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any, Literal, TypedDict, cast
 
 FIELDS = ("name", "stack", "rate", "charge", "requires", "any_of", "delivers", "acceptance", "note", "withdrawn")
 
 
-def snapshot_row(row: Any) -> dict[str, Any]:
+class SnapshotRow(TypedDict):
+	"""One scope row as a revision keeps it (``snapshot_row``), JSON in the revision's snapshot."""
+
+	id: str
+	name: str
+	stack: str
+	rate: float
+	charge: str
+	requires: str
+	any_of: str
+	delivers: str
+	acceptance: str
+	note: str
+	later: bool
+	opted_in: bool
+	withdrawn: bool
+	is_choice_group: bool
+
+
+REWORDED: tuple[Literal["delivers", "acceptance", "note"], ...] = ("delivers", "acceptance", "note")
+
+
+def snapshot_row(row: object) -> SnapshotRow:
 	"""The parts of a scope row the client sees, in a form that compares cleanly."""
 	get: Callable[..., Any] = (
 		cast("dict[str, Any]", row).get
@@ -38,7 +60,7 @@ def money(value: float, currency: str) -> str:
 	return f"{currency} {value:,.2f}" if value else "TBS"
 
 
-def diff(old: list[dict[str, Any]], new: list[dict[str, Any]], currency: str = "") -> list[str]:
+def diff(old: list[SnapshotRow], new: list[SnapshotRow], currency: str = "") -> list[str]:
 	"""One line per change, in item order: added, withdrawn, renamed, repriced, reworded, re-based, opted in or out."""
 	before = {row["id"]: row for row in old}
 	lines: list[str] = []
@@ -67,7 +89,7 @@ def diff(old: list[dict[str, Any]], new: list[dict[str, Any]], currency: str = "
 			)
 		if (row["requires"], row["any_of"]) != (was["requires"], was["any_of"]):
 			lines.append(f"{label}: prerequisites changed.")
-		reworded = [part for part in ("delivers", "acceptance", "note") if row[part] != was[part]]
+		reworded = [part for part in REWORDED if row[part] != was[part]]
 		if reworded:
 			lines.append(f"{label}: {' and '.join(reworded)} reworded.")
 		if row["opted_in"] != was["opted_in"]:

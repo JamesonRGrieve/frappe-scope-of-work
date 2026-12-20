@@ -310,7 +310,7 @@ def recorded(doc: Any) -> list[dict[str, Any]]:
 	)
 
 
-def current_snapshot(doc: Any) -> list[dict[str, Any]]:
+def current_snapshot(doc: Any) -> list[revisions.SnapshotRow]:
 	return [revisions.snapshot_row(row) for row in doc.items]
 
 

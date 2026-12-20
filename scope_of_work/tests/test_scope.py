@@ -391,7 +391,7 @@ class Import(ScopeTestCase):
 		}
 		name = importer.import_scope(data)
 		self.assertEqual(scope.branch_of(GROUPS["W"]).name, "Web", "the branch label, not the Item Group's name")
-		doc = frappe.get_doc("Scope of Work", name)
+		doc = cast("ScopeofWork", frappe.get_doc("Scope of Work", name))
 		self.assertEqual([r.scope_id for r in doc.items], ["X3", "H1", "H1a", "H1b", "F1", "W7"])
 		self.assertEqual(self.rows(doc)[codes[4]].delivers, "A page\nA form")
 		self.assertTrue(frappe.db.exists("Scope Stack Component", "Matomo"), "a new component is created")

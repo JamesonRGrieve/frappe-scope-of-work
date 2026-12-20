@@ -95,14 +95,16 @@ class Tree:
 
 	def __init__(self, scope: Scope) -> None:
 		self.scope = scope
-		self.entries = [e for e in scope.entries if not e.withdrawn]
-		self.by_id = {e.id: e for e in self.entries}
-		self.branches = {b.letter: b for b in scope.branches}
-		self.branch_order = {b.letter: i for i, b in enumerate(scope.branches)}
-		self.options = {e.id: [o for o in self.entries if o.choice_of == e.id] for e in self.entries if e.is_choice}
+		self.entries: list[Entry] = [e for e in scope.entries if not e.withdrawn]
+		self.by_id: dict[str, Entry] = {e.id: e for e in self.entries}
+		self.branches: dict[str, Branch] = {b.letter: b for b in scope.branches}
+		self.branch_order: dict[str, int] = {b.letter: i for i, b in enumerate(scope.branches)}
+		self.options: dict[str, list[Entry]] = {
+			e.id: [o for o in self.entries if o.choice_of == e.id] for e in self.entries if e.is_choice
+		}
 		self.check()
-		self.tier = self._tiers()
-		self.row = self._rows()
+		self.tier: dict[str, int] = self._tiers()
+		self.row: dict[str, float] = self._rows()
 
 	def parents(self, entry: Entry) -> list[str]:
 		return entry.requires + entry.any_of

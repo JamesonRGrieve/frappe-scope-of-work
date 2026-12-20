@@ -6,7 +6,7 @@ both with a 500 (app-shots run 9); such a revision is now refused where it is wr
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
@@ -24,7 +24,7 @@ LOCALS = ("request", "request_ip", "form_dict", "response")
 
 
 @contextmanager
-def a_request(path: str, form: dict[str, Any]) -> Iterator[None]:
+def a_request(path: str, form: dict[str, Any]) -> Generator[None]:
 	"""A GET of `path` for the length of the block. Leaving a request on frappe.local would make every later
 	test run as if inside it (rate limits count against it, for one), so the earlier locals come back after."""
 	missing = object()

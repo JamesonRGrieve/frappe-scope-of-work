@@ -64,6 +64,29 @@
 		return all && one;
 	};
 	/**
+	 * Tick a choice's default option (or its first), unless one is ticked already.
+	 * @param {string} id the choice
+	 * @returns {void}
+	 */
+	const tickDefaultOption = (id) => {
+		if (ticked(id)) return;
+		const options = items.filter((o) => o.choice_of === id);
+		const pick = options.find((o) => o.default_option) || options[0];
+		if (pick) tick(pick.id);
+	};
+	/**
+	 * Untick the other options of the choice this item belongs to.
+	 * @param {string} id the item
+	 * @param {string} choice its choice
+	 * @returns {void}
+	 */
+	const untickOtherOptions = (id, choice) => {
+		for (const o of items) {
+			const other = inputs[o.id];
+			if (o.choice_of === choice && o.id !== id && other) other.checked = false;
+		}
+	};
+	/**
 	 * @param {string} id
 	 * @returns {void}
 	 */
@@ -71,20 +94,12 @@
 		const it = byId[id];
 		if (!it || it.later) return;
 		if (it.is_choice) {
-			if (ticked(id)) return;
-			const options = items.filter((o) => o.choice_of === id);
-			const pick = options.find((o) => o.default_option) || options[0];
-			if (pick) tick(pick.id);
+			tickDefaultOption(id);
 			return;
 		}
 		const input = inputs[id];
 		if (input && !input.disabled) {
-			if (it.choice_of) {
-				for (const o of items) {
-					const other = inputs[o.id];
-					if (o.choice_of === it.choice_of && o.id !== id && other) other.checked = false;
-				}
-			}
+			if (it.choice_of) untickOtherOptions(id, it.choice_of);
 			input.checked = true;
 		}
 		const parents = prerequisitesOf(it);
@@ -112,17 +127,20 @@
 	 */
 	const money = (n) =>
 		`${currency} ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-	/** @returns {void} */
-	const total = () => {
-		let once = 0;
-		let monthly = 0;
-		let tbs = 0;
+	/** @returns {{ once: number, monthly: number, tbs: number }} what is ticked: one-time, monthly, still to be priced */
+	const tickedSums = () => {
+		const sums = { once: 0, monthly: 0, tbs: 0 };
 		for (const it of items) {
 			if (it.is_choice || it.later || it.delivered || !ticked(it.id)) continue;
-			if (!it.rate) tbs += 1;
-			else if (it.charge === "Per month") monthly += it.rate;
-			else once += it.rate;
+			if (!it.rate) sums.tbs += 1;
+			else if (it.charge === "Per month") sums.monthly += it.rate;
+			else sums.once += it.rate;
 		}
+		return sums;
+	};
+	/** @returns {void} */
+	const total = () => {
+		const { once, monthly, tbs } = tickedSums();
 		let text = `Total: ${money(once)}`;
 		if (monthly) text += ` + ${money(monthly)} per month`;
 		if (tbs) text += ` (plus ${tbs} item${tbs > 1 ? "s" : ""} still to be priced)`;

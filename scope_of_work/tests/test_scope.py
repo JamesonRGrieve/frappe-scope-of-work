@@ -83,11 +83,12 @@ def catalogue(code: str, group: str, requires: tuple[str, ...] = (), **values: o
 
 
 class ScopeTestCase(ERPNextTestSuite):
+	COMPONENTS = ("ERPNext", "Proxmox", "WordPress", "Matomo", "Vaultwarden", "Nextcloud", "Nextcloud Passwords")
+
 	@classmethod
 	def setUpClass(cls) -> None:
 		super().setUpClass()
-		components = ("ERPNext", "Proxmox", "WordPress", "Matomo", "Vaultwarden", "Nextcloud", "Nextcloud Passwords")
-		for component in components:
+		for component in cls.COMPONENTS:
 			ensure("Scope Stack Component", component, {"component_name": component})
 		for order, (letter, group) in enumerate(GROUPS.items()):
 			ensure("Item Group", group, {"item_group_name": group, "parent_item_group": ROOT_GROUP})

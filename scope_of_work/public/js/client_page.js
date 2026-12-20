@@ -26,7 +26,7 @@
  */
 
 (() => {
-	const page = /** @type {Window & { sow: SowPage; csrf_token?: string }} */ (window);
+	const page = /** @type {Window & { sow: SowPage; csrf_token?: string }} */ (/** @type {unknown} */ (window));
 	const { items, key, currency } = page.sow;
 	/** @type {Record<string, SowItem | undefined>} */
 	const byId = Object.fromEntries(items.map((i) => [i.id, i]));

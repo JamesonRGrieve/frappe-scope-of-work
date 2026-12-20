@@ -4,22 +4,24 @@
 from __future__ import annotations
 
 from importlib import import_module
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import frappe
-from frappe.model.document import Document
 from scope_of_work import scope as sow
 from scope_of_work import tree as t
+
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
 
 no_cache = 1
 LOCKED = ("Accepted", "Withdrawn")
 
 
-def find(key: str | None) -> Document | None:
+def find(key: str | None) -> ScopeofWork | None:
 	if not key or len(key) < 20:
 		return None
 	name = cast("str | None", frappe.db.get_value("Scope of Work", {"client_key": key}))
-	return frappe.get_doc("Scope of Work", name) if name else None
+	return cast("ScopeofWork", frappe.get_doc("Scope of Work", name)) if name else None
 
 
 def meta(e: t.Entry, requires: str) -> str:

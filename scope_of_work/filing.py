@@ -7,11 +7,16 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import quote
 
 import frappe
 from frappe import _
+
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work_settings.scope_of_work_settings import (
+		ScopeofWorkSettings,
+	)
 
 DECK_SHARE = 12
 TIMEOUT = 60
@@ -92,7 +97,7 @@ def folder_for(doc: Any, settings: Any) -> str:
 
 
 def client_from_settings(session: Any = None) -> Nextcloud:
-	settings = frappe.get_single("Scope of Work Settings")
+	settings: ScopeofWorkSettings = cast("ScopeofWorkSettings", frappe.get_single("Scope of Work Settings"))
 	password = settings.get_password("nextcloud_password", raise_exception=False)
 	if not (settings.nextcloud_url and settings.nextcloud_user and password):
 		frappe.throw(_("Set the Nextcloud address, user and app password in Scope of Work Settings first."))

@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import frappe
 from scope_of_work import filing, importer, scope
@@ -33,6 +33,11 @@ from scope_of_work.tests.test_scope import (
 	catalogue,
 	ensure,
 )
+
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work_settings.scope_of_work_settings import (
+		ScopeofWorkSettings,
+	)
 
 LETTERLESS = "_Test SOW No Letter"
 STRAY = "_Test SOW Stray"
@@ -406,7 +411,7 @@ class FilingPaths(ScopeTestCase):
 		return doc
 
 	def test_settings_build_a_client_with_its_own_session(self) -> None:
-		settings = frappe.get_single("Scope of Work Settings")
+		settings: ScopeofWorkSettings = cast("ScopeofWorkSettings", frappe.get_single("Scope of Work Settings"))
 		settings.nextcloud_url = "https://cloud.example.com/"
 		settings.nextcloud_user = "agent"
 		settings.nextcloud_password = "secret"

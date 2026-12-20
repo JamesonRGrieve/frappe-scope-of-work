@@ -4,18 +4,20 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import frappe
 from frappe import _
-from frappe.model.document import Document
 from frappe.rate_limiter import rate_limit
 from scope_of_work import scope
 from scope_of_work import tree as t
 
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
 
-def _scope(name: str, write: bool = True) -> Document:
-	doc = frappe.get_doc("Scope of Work", name)
+
+def _scope(name: str, write: bool = True) -> ScopeofWork:
+	doc = cast("ScopeofWork", frappe.get_doc("Scope of Work", name))
 	doc.check_permission("write" if write else "read")
 	return doc
 

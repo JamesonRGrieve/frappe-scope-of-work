@@ -7,11 +7,15 @@ customer, UOM), which a fresh bench does not have."""
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
 import frappe
 from erpnext.tests.utils import ERPNextTestSuite
 from scope_of_work import scope
+
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work.scope_of_work import ScopeofWork
+	from scope_of_work.scope_of_work.doctype.scope_of_work_item.scope_of_work_item import ScopeofWorkItem
 
 COMPANY = "_Test Company"
 CUSTOMER = "_Test Customer"
@@ -129,19 +133,22 @@ class ScopeTestCase(ERPNextTestSuite):
 			).insert(ignore_permissions=True)
 		frappe.db.commit()
 
-	def new_scope(self, party_type: str = "Customer", party: str = CUSTOMER) -> Any:
-		return frappe.get_doc(
-			{
-				"doctype": "Scope of Work",
-				"title": "Retail Platform",
-				"party_type": party_type,
-				"party": party,
-				"company": COMPANY,
-				"price_list": PRICE_LIST,
-			}
-		).insert()
+	def new_scope(self, party_type: str = "Customer", party: str = CUSTOMER) -> ScopeofWork:
+		return cast(
+			"ScopeofWork",
+			frappe.get_doc(
+				{
+					"doctype": "Scope of Work",
+					"title": "Retail Platform",
+					"party_type": party_type,
+					"party": party,
+					"company": COMPANY,
+					"price_list": PRICE_LIST,
+				}
+			).insert(),
+		)
 
-	def rows(self, doc: Any) -> dict[str, Any]:
+	def rows(self, doc: ScopeofWork) -> dict[str, ScopeofWorkItem]:
 		return {row.item_code: row for row in doc.items}
 
 
@@ -249,7 +256,7 @@ class SentScope(ScopeTestCase):
 
 
 class Drafts(ScopeTestCase):
-	def opted_scope(self, **kwargs: Any) -> Any:
+	def opted_scope(self, **kwargs: Any) -> ScopeofWork:
 		doc = self.new_scope(**kwargs)
 		scope.add_items(doc, [STORE], requested=True)
 		self.rows(doc)[OWN].default_option = 1
@@ -260,7 +267,7 @@ class Drafts(ScopeTestCase):
 	def test_quotation_and_contract_for_a_customer(self) -> None:
 		doc = self.opted_scope()
 		made = scope.make_drafts(doc)
-		quotation = frappe.get_doc("Quotation", made["quotation"])
+		quotation = frappe.get_doc("Quotation", cast("str", made["quotation"]))
 		self.assertEqual(quotation.docstatus, 0)
 		lines = [(row.item_name, row.is_alternative) for row in quotation.items]
 		self.assertEqual(
@@ -278,7 +285,7 @@ class Drafts(ScopeTestCase):
 		self.assertEqual(quotation.net_total, 4000 + 6000 + 2500 + 0 + 5000, "the alternative is left out of the total")
 		self.assertIn("Acceptance:", quotation.items[2].description)
 		self.assertIn("<b>Built on:</b> WordPress", quotation.items[3].description)
-		contract = frappe.get_doc("Contract", made["contract"])
+		contract = frappe.get_doc("Contract", cast("str", made["contract"]))
 		self.assertEqual(contract.docstatus, 0)
 		self.assertEqual((contract.document_type, contract.document_name), ("Quotation", quotation.name))
 		self.assertEqual(

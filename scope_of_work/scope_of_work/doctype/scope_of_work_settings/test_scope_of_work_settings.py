@@ -3,14 +3,21 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, cast
+
 import frappe
 from scope_of_work import scope
 from scope_of_work.tests.test_scope import OWN, SITE, ScopeTestCase
 
+if TYPE_CHECKING:
+	from scope_of_work.scope_of_work.doctype.scope_of_work_settings.scope_of_work_settings import (
+		ScopeofWorkSettings,
+	)
+
 
 class TestScopeofWorkSettings(ScopeTestCase):
 	def test_terms_are_copied_at_creation_only(self) -> None:
-		settings = frappe.get_single("Scope of Work Settings")
+		settings: ScopeofWorkSettings = cast("ScopeofWorkSettings", frappe.get_single("Scope of Work Settings"))
 		settings.tax_note = "Plus GST."
 		settings.save()
 		try:

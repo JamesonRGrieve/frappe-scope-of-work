@@ -501,7 +501,8 @@ def completeness_listing(run: ToolRun, fork: Fork | None = None) -> list[str]:
 		reasons = [
 			item for item in notes if not str(item.get("message", "")).startswith("No docstring found")
 		]
-		first: dict[str, object] = next(iter(reasons or notes), {})
+		nothing: dict[str, object] = {}
+		first = next(iter(reasons or notes), nothing)
 		path, line = str(first.get("file", name)), diagnostic_line(first)
 		message = str(first.get("message", ""))
 		described = f"{name}: {message}" if message else name

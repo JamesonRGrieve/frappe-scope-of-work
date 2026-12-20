@@ -597,14 +597,14 @@ class ClientPage(ScopeTestCase):
 		self.assertEqual(next(i for i in page_items if i["id"] == "W2")["meta"], "needs W1, I1")
 		opt_in = api.client_opt_in.__wrapped__
 		with self.assertRaises(frappe.ValidationError):
-			opt_in(doc.client_key, json.dumps(["W2"]))  # W2 without W1 and I1
-		ticked = opt_in(doc.client_key, json.dumps(["H1b", "W1", "I1", "W2"]))
+			opt_in(cast("str", doc.client_key), json.dumps(["W2"]))  # W2 without W1 and I1
+		ticked = opt_in(cast("str", doc.client_key), json.dumps(["H1b", "W1", "I1", "W2"]))
 		self.assertEqual(ticked, ["H1b", "I1", "W1", "W2"])
 		doc.reload()
 		self.assertTrue(doc.client_responded_on)
 		self.assertFalse(self.rows(doc)[OWN].opted_in)
 		with self.assertRaises(frappe.ValidationError):
-			opt_in(doc.client_key, json.dumps(["Z9"]))
+			opt_in(cast("str", doc.client_key), json.dumps(["Z9"]))
 		scope.revoke_client_link(doc)
 		frappe.form_dict.key = link.split("key=")[1]
 		self.assertTrue(page.get_context(frappe._dict()).missing)
@@ -618,7 +618,7 @@ class ClientPage(ScopeTestCase):
 		scope.share_with_client(doc)
 		doc.reload()
 		with self.assertRaises(frappe.ValidationError):
-			api.client_opt_in.__wrapped__(doc.client_key, "[]")
+			api.client_opt_in.__wrapped__(cast("str", doc.client_key), "[]")
 
 
 class FakeResponse:

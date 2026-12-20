@@ -7,13 +7,13 @@ from __future__ import annotations
 import unittest
 import xml.etree.ElementTree as ET
 from decimal import Decimal
-from typing import Any
+from typing import Unpack
 
 from scope_of_work import tree as t
-from scope_of_work.tests.test_tree import BRANCHES, entries, find, scope
+from scope_of_work.tests.test_tree import BRANCHES, ScopeFields, entries, find, scope
 
 
-def broken(items: list[t.Entry], **values: Any) -> list[str]:
+def broken(items: list[t.Entry], **values: Unpack[ScopeFields]) -> list[str]:
 	try:
 		t.Tree(scope(items, **values))
 	except t.TreeError as error:
@@ -21,10 +21,10 @@ def broken(items: list[t.Entry], **values: Any) -> list[str]:
 	raise AssertionError("the tree built")
 
 
-def minimal(**values: Any) -> list[t.Entry]:
+def minimal() -> list[t.Entry]:
 	"""One root and one item in another branch."""
 	return [
-		t.Entry("F1", "Root", "F", stack="ERPNext", **values),
+		t.Entry("F1", "Root", "F", stack="ERPNext"),
 		t.Entry("W1", "Site", "W", requires=["F1"], stack="WordPress"),
 	]
 

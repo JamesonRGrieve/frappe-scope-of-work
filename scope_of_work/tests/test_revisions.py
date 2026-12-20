@@ -4,11 +4,12 @@
 from __future__ import annotations
 
 import unittest
-from typing import Any
+from typing import Unpack
 
 from scope_of_work import revisions
 from scope_of_work import tree as t
 from scope_of_work.revisions import SnapshotRow
+from scope_of_work.tests.test_tree import ScopeFields
 
 
 def row(scope_id: str, **values: object) -> SnapshotRow:
@@ -55,7 +56,7 @@ class Diff(unittest.TestCase):
 
 
 class Document(unittest.TestCase):
-	def scope(self, **values: Any) -> t.Scope:
+	def scope(self, **values: Unpack[ScopeFields]) -> t.Scope:
 		return t.Scope(
 			title="T",
 			prepared_for="C",

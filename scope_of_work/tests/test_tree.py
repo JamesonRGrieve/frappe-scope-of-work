@@ -6,7 +6,7 @@ from __future__ import annotations
 import unittest
 import xml.etree.ElementTree as ET
 from decimal import Decimal
-from typing import Any
+from typing import TypedDict, Unpack
 
 from scope_of_work import tree as t
 
@@ -43,7 +43,23 @@ def entries() -> list[t.Entry]:
 	]
 
 
-def scope(items: list[t.Entry] | None = None, **values: Any) -> t.Scope:
+class ScopeFields(TypedDict, total=False):
+	"""The scope fields these tests set."""
+
+	assumptions: list[str]
+	changes: list[str]
+	exclusions: list[str]
+	intro: str
+	open_points: list[str]
+	payment_terms: str
+	provides: list[tuple[str, str]]
+	provides_general: str
+	revision: int
+	revision_changes: list[str]
+	revision_draft: bool
+
+
+def scope(items: list[t.Entry] | None = None, **values: Unpack[ScopeFields]) -> t.Scope:
 	return t.Scope(
 		title="Retail Platform",
 		prepared_for="Test Client",

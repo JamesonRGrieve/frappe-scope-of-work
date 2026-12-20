@@ -98,7 +98,7 @@ class Database:
 	def get_connection(self) -> Incomplete: ...
 	def get_database_size(self) -> Incomplete: ...
 	def _transform_query(self, query: SqlQuery, values: SqlValues) -> tuple: ...
-	def _transform_result(self, result: list[tuple] | tuple[tuple]) -> tuple[tuple]: ...
+	def _transform_result(self, result: list[tuple[Any, ...]] | tuple[tuple[Any, ...], ...]) -> tuple[tuple[Any, ...], ...]: ...
 	def _clean_up(self) -> Incomplete: ...
 	# database.py:200. as_dict gives frappe._dict rows, as_list lists, pluck the first column, otherwise tuples.
 	@overload
@@ -197,7 +197,7 @@ class Database:
 	def sql_ddl(self, query: Incomplete, debug: Incomplete = ...) -> Incomplete: ...
 	def check_transaction_status(self, query: str, query_type: str | None = ...) -> Incomplete: ...
 	def check_implicit_commit(self, query: str, query_type: str) -> Incomplete: ...
-	def fetch_as_dict(self, result: Incomplete) -> list[_dict]: ...
+	def fetch_as_dict(self, result: Incomplete) -> list[_dict[str, Any]]: ...
 	@staticmethod
 	def clear_db_table_cache(query_type: str) -> Incomplete: ...
 	def get_description(self) -> Incomplete: ...
@@ -213,7 +213,7 @@ class Database:
 		filters: Filters = ...,
 		fieldname: str = ...,
 		ignore: bool = ...,
-		as_dict: Literal[False] = ...,
+		as_dict: Literal[False, 0] = ...,
 		debug: bool = ...,
 		order_by: str | None = ...,
 		cache: bool = ...,
@@ -232,7 +232,7 @@ class Database:
 		filters: Filters,
 		fieldname: list[str] | tuple[str, ...],
 		ignore: bool = ...,
-		as_dict: Literal[False] = ...,
+		as_dict: Literal[False, 0] = ...,
 		debug: bool = ...,
 		order_by: str | None = ...,
 		cache: bool = ...,
@@ -252,7 +252,7 @@ class Database:
 		fieldname: str | list[str] | tuple[str, ...] = ...,
 		ignore: bool = ...,
 		*,
-		as_dict: Literal[True],
+		as_dict: Literal[True, 1],
 		debug: bool = ...,
 		order_by: str | None = ...,
 		cache: bool = ...,
@@ -270,7 +270,7 @@ class Database:
 		filters: Filters = ...,
 		fieldname: str | list[str] | tuple[str, ...] = ...,
 		ignore: bool = ...,
-		as_dict: bool = ...,
+		as_dict: bool | int = ...,
 		debug: bool = ...,
 		order_by: str | None = ...,
 		cache: bool = ...,
@@ -291,7 +291,7 @@ class Database:
 		fieldname: str | list[str] | tuple[str, ...] = ...,
 		ignore: bool = ...,
 		*,
-		as_dict: Literal[True],
+		as_dict: Literal[True, 1],
 		debug: bool = ...,
 		order_by: str | None = ...,
 		update: Mapping[str, object] | None = ...,
@@ -311,7 +311,7 @@ class Database:
 		filters: Filters = ...,
 		fieldname: str | list[str] | tuple[str, ...] = ...,
 		ignore: bool = ...,
-		as_dict: Literal[False] = ...,
+		as_dict: Literal[False, 0] = ...,
 		debug: bool = ...,
 		order_by: str | None = ...,
 		update: Mapping[str, object] | None = ...,
@@ -332,7 +332,7 @@ class Database:
 		filters: Filters = ...,
 		fieldname: str | list[str] | tuple[str, ...] = ...,
 		ignore: bool = ...,
-		as_dict: Literal[False] = ...,
+		as_dict: Literal[False, 0] = ...,
 		debug: bool = ...,
 		order_by: str | None = ...,
 		update: Mapping[str, object] | None = ...,
@@ -353,7 +353,7 @@ class Database:
 		filters: Filters = ...,
 		fieldname: str | list[str] | tuple[str, ...] = ...,
 		ignore: bool = ...,
-		as_dict: bool = ...,
+		as_dict: bool | int = ...,
 		debug: bool = ...,
 		order_by: str | None = ...,
 		update: Mapping[str, object] | None = ...,
@@ -749,7 +749,7 @@ class Database:
 		ignore_user_permissions: bool = ...,
 	) -> list[object] | str: ...
 	@staticmethod
-	def _get_update_dict(fieldname: str | dict, value: Any, *, modified: str, modified_by: str, update_modified: bool) -> dict[str, Any]: ...
+	def _get_update_dict(fieldname: str | Mapping[str, object], value: Any, *, modified: str, modified_by: str, update_modified: bool) -> dict[str, Any]: ...
 	# database.py:862.
 	def set_single_value(
 		self,
@@ -779,9 +779,9 @@ class Database:
 		update_modified: bool = ...,
 		debug: bool = ...,
 	) -> None: ...
-	def bulk_update(self, doctype: str, doc_updates: dict, *, chunk_size: int = ..., modified: str | None = ..., modified_by: str | None = ..., update_modified: bool = ..., debug: bool = ...) -> Incomplete: ...
+	def bulk_update(self, doctype: str, doc_updates: Mapping[str, Mapping[str, object]], *, chunk_size: int = ..., modified: str | None = ..., modified_by: str | None = ..., update_modified: bool = ..., debug: bool = ...) -> Incomplete: ...
 	@staticmethod
-	def _build_and_run_bulk_update_query(doctype: str, doc_updates: dict, modified_dict: dict | None = ..., debug: bool = ...) -> Incomplete: ...
+	def _build_and_run_bulk_update_query(doctype: str, doc_updates: Mapping[str, Mapping[str, object]], modified_dict: Mapping[str, object] | None = ..., debug: bool = ...) -> Incomplete: ...
 	def set_global(self, key: Incomplete, val: Incomplete, user: Incomplete = ...) -> Incomplete: ...
 	def get_global(self, key: Incomplete, user: Incomplete = ...) -> Incomplete: ...
 	def get_default(self, key: Incomplete, parent: Incomplete = ...) -> Incomplete: ...

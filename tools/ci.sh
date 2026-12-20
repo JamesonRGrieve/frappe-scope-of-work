@@ -505,8 +505,10 @@ measure basedpyright 900 $TYPES/bin/basedpyright --pythonpath "$BENCH_DIR/env/bi
 # --verifytypes reads neither --pythonpath nor the project's config: it finds the package through whichever python3
 # is first on PATH, with no project root to search. So the bench's env/bin goes first on PATH, where the app is
 # installed editable (nhw run 1227: the system python3 has no new_home_warranty, so both roots were empty and it
-# reported "No py.typed file found").
-measure verifytypes 900 env PATH="$BENCH_DIR/env/bin:$PATH" $TYPES/bin/basedpyright \
+# reported "No py.typed file found"). It reads no stubPath either, so the shared stubs go on PYTHONPATH, where it finds
+# them as stub packages; without them frappe's source leaves every Document subclass unknown.
+measure verifytypes 900 env PATH="$BENCH_DIR/env/bin:$PATH" \
+	PYTHONPATH="$ROOT/tools/types/python${PYTHONPATH:+:$PYTHONPATH}" $TYPES/bin/basedpyright \
 	--verifytypes "$APP" --ignoreexternal --outputjson
 if [ -n "$UPSTREAM_BASE" ]; then
 	measure vulture 300 $TYPES/bin/vulture --min-confidence "$VULTURE_MIN_CONFIDENCE" "${fork_py[@]}"

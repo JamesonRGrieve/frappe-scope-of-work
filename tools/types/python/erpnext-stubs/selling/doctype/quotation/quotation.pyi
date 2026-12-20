@@ -74,7 +74,7 @@ class Quotation(SellingController):
 	letter_head: DF.Link | None
 	lost_reasons: DF.TableMultiSelect[QuotationLostReasonDetail]
 	named_place: DF.Data | None
-	naming_series: DF.Literal['SAL-QTN-.YYYY.-']
+	naming_series: DF.Data
 	net_total: DF.Currency
 	opportunity: DF.Link | None
 	order_lost_reason: DF.SmallText | None

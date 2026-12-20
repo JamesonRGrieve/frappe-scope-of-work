@@ -16,6 +16,9 @@ from _typeshed import Incomplete
 from frappe.database.database import Database, FieldValue, Filters, Row
 from frappe.utils.redis_wrapper import ClientCache, RedisWrapper
 
+# database/query.py:228 (fields: str | list | tuple | set | None). An entry is a field name, or a function call the query
+# builder knows: {"COUNT": "*", "as": "n"}, {"SUM": "amount", "as": "total"} (FUNCTION_MAPPING, L.188-).
+type _Fields = str | Sequence[str | Mapping[str, object]] | set[str] | None
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
@@ -38,6 +41,8 @@ from collections import defaultdict as defaultdict
 from collections.abc import Callable as Callable, Iterable as Iterable
 from typing import TYPE_CHECKING as TYPE_CHECKING, Any as Any, Optional as Optional, TypeAlias as TypeAlias, Union as Union
 import orjson
+# `import frappe` loads the utils package (frappe/__init__.py imports from it), so frappe.utils is an attribute.
+from . import client as client, defaults as defaults, sessions as sessions, utils as utils
 from werkzeug.datastructures import Headers as Headers
 import frappe
 from frappe.query_builder.utils import get_query as get_query, get_query_builder as get_query_builder
@@ -111,15 +116,17 @@ def set_user(username: str) -> Incomplete: ...
 def get_user() -> Incomplete: ...
 def get_roles(username: Incomplete = ...) -> list[str]: ...
 def get_request_header(key: Incomplete, default: Incomplete = ...) -> Incomplete: ...
-whitelisted: set[Callable]
-guest_methods: set[Callable]
-xss_safe_methods: set[Callable]
-allowed_http_methods_for_whitelisted_func: dict[Callable, list[str]]
+whitelisted: set[Callable[..., object]]
+guest_methods: set[Callable[..., object]]
+xss_safe_methods: set[Callable[..., object]]
+allowed_http_methods_for_whitelisted_func: dict[Callable[..., object], list[str]]
 def _in_request_or_test() -> Incomplete: ...
 # __init__.py:438. The decorated function keeps its own signature.
+_Endpoint = TypeVar("_Endpoint", bound=Callable[..., object])
+
 def whitelist(
 	allow_guest: bool = ..., xss_safe: bool = ..., methods: list[str] | None = ...
-) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]: ...
+) -> Callable[[_Endpoint], _Endpoint]: ...
 def is_whitelisted(method: Incomplete) -> Incomplete: ...
 def read_only() -> Incomplete: ...
 def write_only() -> Incomplete: ...
@@ -148,7 +155,7 @@ def set_value(doctype: Incomplete, docname: Incomplete, fieldname: Incomplete, v
 def get_meta_module(doctype: Incomplete) -> Incomplete: ...
 # __init__.py:741 → model/delete_doc.py: a name may be an autoincrement int, or a list of names (each is deleted).
 # It returns False when the document is missing and ignore_missing is on, else None.
-def delete_doc(doctype: str | None = ..., name: str | int | Sequence[str | int] | None = ..., force: bool = ..., ignore_doctypes: list[str] | None = ..., for_reload: bool = ..., ignore_permissions: bool = ..., flags: _dict | None = ..., ignore_on_trash: bool = ..., ignore_missing: bool = ..., delete_permanently: bool = ...) -> Literal[False] | None: ...
+def delete_doc(doctype: str | None = ..., name: str | int | Sequence[str | int] | None = ..., force: bool = ..., ignore_doctypes: list[str] | None = ..., for_reload: bool = ..., ignore_permissions: bool = ..., flags: Mapping[str, object] | None = ..., ignore_on_trash: bool = ..., ignore_missing: bool = ..., delete_permanently: bool = ...) -> Literal[False] | None: ...
 def reload_doctype(doctype: Incomplete, force: Incomplete = ..., reset_permissions: Incomplete = ...) -> Incomplete: ...
 def reload_doc(module: str, dt: str | None = ..., dn: str | None = ..., force: bool = ..., reset_permissions: bool = ...) -> Incomplete: ...
 def rename_doc(doctype: str, old: str | int, new: str | int, force: bool = ..., merge: bool = ..., *, ignore_if_exists: bool = ..., show_alert: bool = ..., rebuild_search: bool = ...) -> str: ...
@@ -173,15 +180,17 @@ _site_cached_load_app_hooks: Incomplete
 def get_hooks(hook: None = ..., default: object = ..., app_name: str | None = ...) -> _dict[str, object]: ...
 @overload
 def get_hooks(hook: str, default: object = ..., app_name: str | None = ...) -> list[str] | dict[str, object]: ...
+@overload
+def get_hooks(hook: str | None, default: object = ..., app_name: str | None = ...) -> _dict[str, object] | list[str] | dict[str, object]: ...
 def append_hook(target: Incomplete, key: Incomplete, value: Incomplete) -> Incomplete: ...
 def setup_module_map(include_all_apps: bool = ...) -> None: ...
 def get_file_items(path: Incomplete, raise_not_found: Incomplete = ..., ignore_empty_lines: Incomplete = ...) -> Incomplete: ...
 def get_file_json(path: Incomplete) -> Incomplete: ...
 def read_file(path: Incomplete, raise_not_found: Incomplete = ..., as_base64: Incomplete = ...) -> Incomplete: ...
 def get_attr(method_string: str) -> Any: ...
-def call(fn: str | Callable, *args: Incomplete, **kwargs: Incomplete) -> Incomplete: ...
-def _get_cached_signature_params(fn: Callable) -> tuple[dict[str, Any], bool]: ...
-def get_newargs(fn: Callable, kwargs: dict[str, Any]) -> dict[str, Any]: ...
+def call(fn: str | Callable[..., object], *args: Incomplete, **kwargs: Incomplete) -> Incomplete: ...
+def _get_cached_signature_params(fn: Callable[..., object]) -> tuple[dict[str, Any], bool]: ...
+def get_newargs(fn: Callable[..., object], kwargs: dict[str, Any]) -> dict[str, Any]: ...
 def make_property_setter(args: Incomplete, ignore_validate: Incomplete = ..., validate_fields_for_doctype: Incomplete = ..., is_system_generated: Incomplete = ..., *, module: Incomplete = ...) -> Incomplete: ...
 def import_doc(path: Incomplete) -> Incomplete: ...
 def respond_as_web_page(title: Incomplete, html: Incomplete, success: Incomplete = ..., http_status_code: Incomplete = ..., context: Incomplete = ..., indicator_color: Incomplete = ..., primary_action: Incomplete = ..., primary_label: Incomplete = ..., fullpage: Incomplete = ..., width: Incomplete = ..., template: Incomplete = ...) -> Incomplete: ...
@@ -198,7 +207,7 @@ def get_all(
 	pluck: Literal["name"],
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -234,7 +243,7 @@ def get_all(
 	pluck: str,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -270,7 +279,7 @@ def get_all(
 	pluck: None = ...,
 	as_list: Literal[True],
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -306,7 +315,7 @@ def get_all(
 	pluck: None = ...,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -342,7 +351,7 @@ def get_all(
 	pluck: str | None = ...,
 	as_list: bool = ...,
 	run: bool = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -378,7 +387,7 @@ def get_list(
 	pluck: Literal["name"],
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -414,7 +423,7 @@ def get_list(
 	pluck: str,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -450,7 +459,7 @@ def get_list(
 	pluck: None = ...,
 	as_list: Literal[True],
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -486,7 +495,7 @@ def get_list(
 	pluck: None = ...,
 	as_list: Literal[False] = ...,
 	run: Literal[True] = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -522,7 +531,7 @@ def get_list(
 	pluck: str | None = ...,
 	as_list: bool = ...,
 	run: bool = ...,
-	fields: str | Sequence[str] | None = ...,
+	fields: _Fields = ...,
 	or_filters: Filters = ...,
 	group_by: str | None = ...,
 	order_by: str | None = ...,
@@ -550,8 +559,86 @@ def get_list(
 	parent_doctype: str | None = ...,
 	ignore_user_permissions: bool = ...,
 ) -> list[object] | str: ...
-def get_value(*args: Incomplete, **kwargs: Incomplete) -> Incomplete: ...
-def as_json(obj: dict | list, indent: Incomplete = ..., separators: Incomplete = ..., ensure_ascii: Incomplete = ...) -> str: ...
+# __init__.py:1410 is `local.db.get_value(*args, **kwargs)`: the same overloads as Database.get_value.
+@overload
+def get_value(
+	doctype: str,
+	filters: Filters = ...,
+	fieldname: str = ...,
+	ignore: bool = ...,
+	as_dict: Literal[False, 0] = ...,
+	debug: bool = ...,
+	order_by: str | None = ...,
+	cache: bool = ...,
+	for_update: bool = ...,
+	*,
+	run: Literal[True] = ...,
+	pluck: bool = ...,
+	distinct: bool = ...,
+	skip_locked: bool = ...,
+	wait: bool = ...,
+) -> FieldValue | None: ...
+@overload
+def get_value(
+	doctype: str,
+	filters: Filters,
+	fieldname: list[str] | tuple[str, ...],
+	ignore: bool = ...,
+	as_dict: Literal[False, 0] = ...,
+	debug: bool = ...,
+	order_by: str | None = ...,
+	cache: bool = ...,
+	for_update: bool = ...,
+	*,
+	run: Literal[True] = ...,
+	pluck: bool = ...,
+	distinct: bool = ...,
+	skip_locked: bool = ...,
+	wait: bool = ...,
+) -> tuple[FieldValue | None, ...] | None: ...
+@overload
+def get_value(
+	doctype: str,
+	filters: Filters = ...,
+	fieldname: str | list[str] | tuple[str, ...] = ...,
+	ignore: bool = ...,
+	*,
+	as_dict: Literal[True, 1],
+	debug: bool = ...,
+	order_by: str | None = ...,
+	cache: bool = ...,
+	for_update: bool = ...,
+	run: Literal[True] = ...,
+	pluck: bool = ...,
+	distinct: bool = ...,
+	skip_locked: bool = ...,
+	wait: bool = ...,
+) -> Row | None: ...
+@overload
+def get_value(
+	doctype: str,
+	filters: Filters = ...,
+	fieldname: str | list[str] | tuple[str, ...] = ...,
+	ignore: bool = ...,
+	as_dict: bool | int = ...,
+	debug: bool = ...,
+	order_by: str | None = ...,
+	cache: bool = ...,
+	for_update: bool = ...,
+	*,
+	run: bool = ...,
+	pluck: bool = ...,
+	distinct: bool = ...,
+	skip_locked: bool = ...,
+	wait: bool = ...,
+) -> object: ...
+# __init__.py:1425. Any mapping or sequence json can write, with json.dumps' own options.
+def as_json(
+	obj: Mapping[str, object] | Sequence[object],
+	indent: int | None = ...,
+	separators: tuple[str, str] | None = ...,
+	ensure_ascii: bool = ...,
+) -> str: ...
 def are_emails_muted() -> Incomplete: ...
 from frappe.deprecation_dumpster import frappe_get_test_records as get_test_records
 def task(**task_kwargs: Incomplete) -> Incomplete: ...

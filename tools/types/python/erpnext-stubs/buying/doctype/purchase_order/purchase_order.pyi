@@ -71,7 +71,7 @@ class PurchaseOrder(BuyingController):
 	letter_head: DF.Link | None
 	mps: DF.Link | None
 	named_place: DF.Data | None
-	naming_series: DF.Literal['PUR-ORD-.YYYY.-']
+	naming_series: DF.Data
 	net_total: DF.Currency
 	order_confirmation_date: DF.Date | None
 	order_confirmation_no: DF.Data | None

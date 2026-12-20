@@ -21,7 +21,7 @@ class DeliveryTrip(Document):
 	driver_name: DF.Data | None
 	email_notification_sent: DF.Check
 	employee: DF.Link | None
-	naming_series: DF.Literal['MAT-DT-.YYYY.-']
+	naming_series: DF.Data
 	status: DF.Literal['Draft', 'Scheduled', 'In Transit', 'Completed', 'Cancelled']
 	total_distance: DF.Float
 	uom: DF.Link | None

@@ -24,5 +24,20 @@
 	},
 	"assist": {
 		"enabled": false
-	}
+	},
+	"overrides": [
+		{
+			"includes": [
+				"**/public/js/**",
+				"**/www/**"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noRedundantUseStrict": "off"
+					}
+				}
+			}
+		}
+	]
 }

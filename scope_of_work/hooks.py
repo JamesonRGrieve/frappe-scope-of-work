@@ -5,7 +5,7 @@ app_name = "scope_of_work"
 app_title = "Scope of Work"
 app_publisher = "Zephyrex Technologies Limited"
 app_description = "Per-client scopes of work as tech trees, built from a catalogue of billable ERPNext items"
-app_email = "jameson@zephyrex.ca"
+app_email = "info@zephyrex.ca"
 app_license = "AGPL-3.0-or-later"
 app_version = _version
 

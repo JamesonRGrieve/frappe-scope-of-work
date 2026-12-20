@@ -7,16 +7,17 @@ app_publisher = "Zephyrex Technologies Limited"
 app_description = "Per-client scopes of work as tech trees, built from a catalogue of billable ERPNext items"
 app_email = "info@zephyrex.ca"
 app_license = "AGPL-3.0-or-later"
-app_version = _version
+app_version: str = _version
 
-required_apps = ["frappe", "erpnext"]
+# The type is a comment because bench reads this line as text: it needs `required_apps = [`.
+required_apps = ["frappe", "erpnext"]  # type: list[str]
 
 # Doctype controllers carry their fields' types (the TYPE_CHECKING blocks); exporting a doctype keeps them current.
 export_python_type_annotations = True
 
 # The catalogue lives on Item and Item Group: the scope_ fields ship as fixtures (App Map rule 6), so every migrate
 # keeps them converged and uninstall removes them with the module.
-fixtures = [{"dt": "Custom Field", "filters": [["module", "=", "Scope of Work"]]}]
+fixtures: list[dict[str, object]] = [{"dt": "Custom Field", "filters": [["module", "=", "Scope of Work"]]}]
 
 # The print format renders the scope through this method.
-jinja = {"methods": ["scope_of_work.printing.scope_html"]}
+jinja: dict[str, list[str]] = {"methods": ["scope_of_work.printing.scope_html"]}

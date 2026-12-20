@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, cast
 
 import frappe
 from frappe import _
@@ -89,7 +89,7 @@ def make_drafts(name: str) -> dict[str, str | None]:
 
 
 @frappe.whitelist(methods=["POST"])
-def import_scope(data: str | dict[str, Any]) -> str:
+def import_scope(data: str | dict[str, object]) -> str:
 	"""Import a scope from one JSON document (shape in importer.py). Needs Item and Item Group create rights for
 	new catalogue items, and Scope of Work create rights."""
 	from scope_of_work import importer

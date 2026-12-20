@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote
 
 import frappe
@@ -54,7 +54,7 @@ class Nextcloud:
 		length = ET.fromstring(response.content).find(".//{DAV:}getcontentlength")
 		if length is None or not (length.text or "").isdigit():
 			raise NextcloudError(f"no size reported for {path}")
-		return int(length.text)
+		return int(cast("str", length.text))
 
 	def ocs(self, method: str, **kwargs: Any) -> Any:
 		response = self.request(

@@ -31,7 +31,7 @@ Group is created if missing and its letter, colour and order are set.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import frappe
 from frappe import _
@@ -82,7 +82,7 @@ def import_scope(data: dict[str, Any]) -> str:
 		}
 	)
 	doc.insert()
-	return doc.name
+	return cast("str", doc.name)
 
 
 def prerequisites_first(items: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:

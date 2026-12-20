@@ -103,7 +103,7 @@ def add_package(name: str, package: str) -> list[str]:
 
 
 @frappe.whitelist()
-def suggestions(name: str) -> list[dict]:
+def suggestions(name: str) -> list[dict[str, object]]:
 	return scope.suggestions(_scope(name, write=False))
 
 

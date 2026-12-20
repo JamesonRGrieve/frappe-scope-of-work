@@ -5,6 +5,7 @@ format (and so the desk's Print and PDF) and by the PDF attached beside the Mark
 from __future__ import annotations
 
 import re
+from typing import cast
 
 import frappe
 from frappe.model.document import Document
@@ -50,7 +51,10 @@ def scope_html(name: str) -> str:
 def pdf(doc: Document) -> bytes:
 	from frappe.utils.pdf import get_pdf
 
-	return get_pdf(
-		f"<html><head><meta charset='utf-8'></head><body>{html(doc)}</body></html>",
-		{"orientation": "Landscape", "page-size": "A4"},
+	return cast(
+		"bytes",
+		get_pdf(
+			f"<html><head><meta charset='utf-8'></head><body>{html(doc)}</body></html>",
+			{"orientation": "Landscape", "page-size": "A4"},
+		),
 	)

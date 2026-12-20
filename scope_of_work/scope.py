@@ -73,14 +73,11 @@ def with_prerequisites(codes: list[str]) -> list[str]:
 			visit(req.requirement)
 		seen.append(code)
 		if item.get("scope_is_choice_group"):
-			options = cast(
-				"list[str]",
-				frappe.get_all(
-					"Item",
-					filters={"scope_choice_group": code, "scope_enabled": 1, "disabled": 0},
-					pluck="name",
-					order_by="creation asc, name asc",
-				),
+			options = frappe.get_all(
+				"Item",
+				filters={"scope_choice_group": code, "scope_enabled": 1, "disabled": 0},
+				pluck="name",
+				order_by="creation asc, name asc",
 			)
 			for option in options:
 				visit(option)
@@ -459,13 +456,10 @@ def attach_files(doc: Any) -> dict[str, str]:
 	}
 	urls: dict[str, str] = {}
 	for file_name, content in files.items():
-		olds = cast(
-			"list[str]",
-			frappe.get_all(
-				"File",
-				filters={"attached_to_doctype": doc.doctype, "attached_to_name": doc.name, "file_name": file_name},
-				pluck="name",
-			),
+		olds = frappe.get_all(
+			"File",
+			filters={"attached_to_doctype": doc.doctype, "attached_to_name": doc.name, "file_name": file_name},
+			pluck="name",
 		)
 		for old in olds:
 			delete_doc("File", old, ignore_permissions=True)
